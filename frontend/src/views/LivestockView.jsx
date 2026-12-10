@@ -5,6 +5,7 @@
 import React, { useState } from "react";
 import { useRecords, updateRecord, today } from "../lib/records.js";
 import RecordForm from "../components/RecordForm.jsx";
+import { tr, fmtDate } from "../lib/i18n.js";
 
 const TABS = { health: "Health", breeding: "Breeding", feed: "Feed" };
 const FILTERS = {
@@ -12,7 +13,7 @@ const FILTERS = {
   breeding: ["All", "Pregnant", "Delivered", "Failed"],
   feed: ["Today", "This week", "This month"],
 };
-const day = (d) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "");
+const day = (d) => (d ? fmtDate(d) : "");
 const daysTo = (d) => Math.round((new Date(`${d}T12:00:00Z`) - new Date(`${today()}T12:00:00Z`)) / 86_400_000);
 const since = (f) => { const d = new Date(`${today()}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - (f === "Today" ? 0 : f === "This week" ? 6 : 29)); return d.toISOString().slice(0, 10); };
 
@@ -41,36 +42,36 @@ export default function LivestockView({ showCosts }) {
 
   return (
     <div className="wrap">
-      <div className="title-row"><div className="daytitle">Livestock</div>
-        <button type="button" className="btn primary" onClick={() => setForm(true)}>+ Add record</button></div>
+      <div className="title-row"><div className="daytitle">{tr("Livestock")}</div>
+        <button type="button" className="btn primary" onClick={() => setForm(true)}>+ {tr("Add record")}</button></div>
       <div className="tabs-inline">
         {Object.entries(TABS).map(([k, l]) => <button type="button" key={k} className={tab === k ? "on" : ""}
-          onClick={() => { setTab(k); setFilter(FILTERS[k][k === "feed" ? 2 : 0]); }}>{l}</button>)}
+          onClick={() => { setTab(k); setFilter(FILTERS[k][k === "feed" ? 2 : 0]); }}>{tr(l)}</button>)}
       </div>
 
       {tab === "breeding" && next && (
         <div className="card hero">
-          <small>Next expected {next.record.species === "Chicken" ? "hatch" : "birth"}</small>
-          <b>{next.record.animal} · {daysTo(next.record.expected) >= 0 ? `${daysTo(next.record.expected)} days left` : `${-daysTo(next.record.expected)} days overdue`}</b>
+          <small>{tr(next.record.species === "Chicken" ? "Next expected hatch" : "Next expected birth")}</small>
+          <b>{next.record.animal} · {daysTo(next.record.expected) >= 0 ? tr("{n} days left", { n: daysTo(next.record.expected) }) : tr("{n} days overdue", { n: -daysTo(next.record.expected) })}</b>
           <span>{day(next.record.expected)}</span>
         </div>
       )}
       {tab === "feed" && (
         <div className="stat-row">
-          <div className="stat"><div className="v">{Math.round(kg(month)).toLocaleString()} kg</div><div className="l">feed this month</div></div>
-          {showCosts && <div className="stat"><div className="v">${Math.round(cost(month)).toLocaleString()}</div><div className="l">feed cost this month</div></div>}
+          <div className="stat"><div className="v">{Math.round(kg(month)).toLocaleString()} kg</div><div className="l">{tr("feed this month")}</div></div>
+          {showCosts && <div className="stat"><div className="v">${Math.round(cost(month)).toLocaleString()}</div><div className="l">{tr("feed cost this month")}</div></div>}
         </div>
       )}
 
-      <input className="note-input" placeholder={tab === "feed" ? "Search by animals or feed" : "Search by animal, product or notes"}
+      <input className="note-input" placeholder={tr(tab === "feed" ? "Search by animals or feed" : "Search by animal, product or notes")}
         value={search} onChange={(e) => setSearch(e.target.value)} />
       <div className="chips">
-        {FILTERS[tab].map((f) => <button type="button" key={f} className={filter === f ? "on" : ""} onClick={() => setFilter(f)}>{f}</button>)}
+        {FILTERS[tab].map((f) => <button type="button" key={f} className={filter === f ? "on" : ""} onClick={() => setFilter(f)}>{tr(f)}</button>)}
       </div>
-      <p className="farm-sub">{list.length} of {all.length} records</p>
+      <p className="farm-sub">{tr("{n} of {total} records", { n: list.length, total: all.length })}</p>
 
-      {!records && <div className="empty">Loading…</div>}
-      {records && !list.length && <div className="empty">No {TABS[tab].toLowerCase()} records yet. Use + Add record.</div>}
+      {!records && <div className="empty">{tr("Loading…")}</div>}
+      {records && !list.length && <div className="empty">{tr(`No ${TABS[tab].toLowerCase()} records yet. Use + Add record.`)}</div>}
       {list.map((x) => {
         const r = x.record;
         return (
@@ -78,22 +79,22 @@ export default function LivestockView({ showCosts }) {
             <div className="row">
               <h3>{tab === "feed" ? r.group : r.animal || r.group}</h3>
               {tab === "feed"
-                ? <b>{r.quantity} {r.unit}{showCosts && r.cost_usd ? ` · $${r.cost_usd}` : ""}</b>
-                : <span className={`chip ${r.status === "Ongoing" || r.status === "Pregnant" ? "state-needs_review" : r.status === "Failed" ? "P1" : "state-verified_closed"}`}>{r.status}</span>}
+                ? <b>{r.quantity} {tr(r.unit)}{showCosts && r.cost_usd ? ` · $${r.cost_usd}` : ""}</b>
+                : <span className={`chip ${r.status === "Ongoing" || r.status === "Pregnant" ? "state-needs_review" : r.status === "Failed" ? "P1" : "state-verified_closed"}`}>{tr(r.status)}</span>}
             </div>
             <div className="meta">
-              {tab === "health" && <><span className="chip P3">{r.kind}</span>{r.product && <span>{r.product}</span>}</>}
-              {tab === "breeding" && <><span>{r.species}</span><span>Mated {day(r.date)}</span>{r.sire && <span>Sire {r.sire}</span>}
-                <span>Expected {day(r.expected)}</span>{r.status === "Pregnant" && <span className="chip state-released">{daysTo(r.expected)} days left</span>}</>}
-              {tab === "feed" && <span className="chip P3">{r.feed}</span>}
+              {tab === "health" && <><span className="chip P3">{tr(r.kind)}</span>{r.product && <span>{r.product}</span>}</>}
+              {tab === "breeding" && <><span>{tr(r.species)}</span><span>{tr("Mated {date}", { date: day(r.date) })}</span>{r.sire && <span>{tr("Sire")} {r.sire}</span>}
+                <span>{tr("Expected {date}", { date: day(r.expected) })}</span>{r.status === "Pregnant" && <span className="chip state-released">{tr("{n} days left", { n: daysTo(r.expected) })}</span>}</>}
+              {tab === "feed" && <span className="chip P3">{tr(r.feed)}</span>}
               {tab !== "breeding" && <span>{day(r.date)}</span>}
-              {x.queued && <span className="chip sync-pending">waiting to sync</span>}
+              {x.queued && <span className="chip sync-pending">{tr("waiting to sync")}</span>}
             </div>
             {r.notes && <p className="farm-notes">{r.notes}</p>}
-            {r.status === "Ongoing" && <div className="person-actions"><button type="button" className="btn ghost" onClick={() => change(x, "Completed")}>Mark completed</button></div>}
+            {r.status === "Ongoing" && <div className="person-actions"><button type="button" className="btn ghost" onClick={() => change(x, "Completed")}>{tr("Mark completed")}</button></div>}
             {r.status === "Pregnant" && <div className="person-actions">
-              <button type="button" className="btn ghost" onClick={() => change(x, "Delivered")}>{r.species === "Chicken" ? "Hatched" : "Delivered"}</button>
-              <button type="button" className="btn ghost" onClick={() => change(x, "Failed")}>Failed</button></div>}
+              <button type="button" className="btn ghost" onClick={() => change(x, "Delivered")}>{tr(r.species === "Chicken" ? "Hatched" : "Delivered")}</button>
+              <button type="button" className="btn ghost" onClick={() => change(x, "Failed")}>{tr("Failed")}</button></div>}
           </div>
         );
       })}

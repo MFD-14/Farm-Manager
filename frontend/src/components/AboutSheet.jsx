@@ -4,6 +4,7 @@
 import React from "react";
 import { getServerUrl } from "../lib/api.js";
 import SheetClose from "./SheetClose.jsx";
+import { tr } from "../lib/i18n.js";
 
 export const OWNER = "Musara Holdings LLC";
 export const COPYRIGHT = `© 2026 ${OWNER}. All rights reserved.`;
@@ -25,13 +26,13 @@ export default function AboutSheet({ onClose, user }) {
         <h2>Woodlands Farm Manager</h2>
         <div className="code">Version {__APP_VERSION__}{native ? " · Android app" : " · Web app"}</div>
 
-        <div className="section-title">Help</div>
+        <div className="section-title">{tr("Help")}</div>
         <ul className="about-text help-list">
-          <li><b>Tasks</b>: tap a task, record the numbers and photos it asks for, then Done. It works with no signal.</li>
-          <li><b>Notes</b>: anything worth recording that isn&apos;t a task, with photos, video or a voice note.</li>
-          <li><b>Syncing</b>: the badge at the top shows what is waiting; tap it to see each upload and retry.</li>
+          <li><b>{tr("Tasks")}</b>: {tr("tap a task, record the numbers and photos it asks for, then Done. It works with no signal.")}</li>
+          <li><b>{tr("Notes")}</b>: {tr("anything worth recording that isn't a task, with photos, video or a voice note.")}</li>
+          <li><b>{tr("Syncing")}</b>: {tr("the badge at the top shows what is waiting; tap it to see each upload and retry.")}</li>
           <li><b>Review</b> (owner and task manager): accept finished work, or send it back with a reason.</li>
-          <li><b>Field Walk</b>: the walking and scouting tasks due today. <b>Logs</b>: everything recorded.</li>
+          <li><b>{tr("Field Walk")}</b>: {tr("the walking and scouting tasks due today.")} <b>{tr("Logs")}</b>: {tr("everything recorded.")}</li>
         </ul>
 
         <div className="about-owner">
@@ -46,11 +47,11 @@ export default function AboutSheet({ onClose, user }) {
           permission from {OWNER}.
         </p>
 
-        <div className="section-title">This device</div>
+        <div className="section-title">{tr("This device")}</div>
         <div className="card">
           <div className="kv"><span>Server</span><b className="about-wrap">{server}</b></div>
-          {user && <div className="kv"><span>Signed in as</span><b className="about-wrap">{user.email}</b></div>}
-          {user && <div className="kv"><span>Role</span><b style={{ textTransform: "capitalize" }}>{user.role}</b></div>}
+          {user && <div className="kv"><span>{tr("Signed in as")}</span><b className="about-wrap">{user.email}</b></div>}
+          {user && <div className="kv"><span>{tr("Role")}</span><b style={{ textTransform: "capitalize" }}>{tr(user.role === "manager" ? "Task manager" : user.role === "owner" ? "Owner" : "Caretaker")}</b></div>}
         </div>
 
         <div className="section-title">Credits</div>
@@ -62,7 +63,7 @@ export default function AboutSheet({ onClose, user }) {
         </p>
 
         <p className="about-copyright">{COPYRIGHT}</p>
-        <button type="button" className="btn ghost block" onClick={onClose}>Close</button>
+        <button type="button" className="btn ghost block" onClick={onClose}>{tr("Close")}</button>
       </div>
     </div>
   );

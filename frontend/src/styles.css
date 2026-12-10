@@ -115,6 +115,7 @@ button { font-family:var(--fb); cursor:pointer; }
    the visible height on iPhone, where vh includes the hidden browser bars. */
 .sheet .panel { background:var(--bg); width:100%; max-height:calc(92vh - env(safe-area-inset-top));
   max-height:calc(100dvh - env(safe-area-inset-top) - 24px); overflow-y:auto; overscroll-behavior:contain;
+  min-width:0; overflow-x:hidden; /* never wider than the screen, whatever a field asks for */
   border-radius:22px 22px 0 0; padding:14px 18px calc(30px + env(safe-area-inset-bottom)); box-shadow:var(--sl);
   animation:slideUp .22s cubic-bezier(.2,.9,.3,1); }
 @keyframes slideUp { from { transform:translateY(40px); opacity:.6 } to { transform:none; opacity:1 } }
@@ -499,7 +500,7 @@ input[type="date"].note-input::-webkit-date-and-time-value { text-align:left; }
 .add-item { display:flex; align-items:center; gap:14px; width:100%; padding:14px 16px; margin-bottom:8px; border-radius:12px;
   border:1px solid var(--g1); background:var(--g0); color:var(--g8); font-size:16px; font-weight:600; text-align:left; }
 .add-item span { flex:1; } .add-item b { color:var(--tm); font-size:20px; }
-.form-field { display:block; margin-bottom:8px; }
+.form-field { display:block; margin-bottom:8px; min-width:0; }
 .form-field > span { display:block; font-size:12px; font-weight:700; color:var(--ts); text-transform:uppercase; letter-spacing:.5px; margin-bottom:4px; }
 .form-field .note-input { margin-bottom:0; }
 .form-field small { display:block; margin-top:2px; }

@@ -8,6 +8,7 @@ import Attachments from "./Attachments.jsx";
 import SheetClose from "./SheetClose.jsx";
 import { metaGet } from "../lib/db.js";
 import { today, sprayProblem, windowText } from "../lib/weather.js";
+import { tr, taskTitle, taskStep, fieldLabel, fmtDateTime } from "../lib/i18n.js";
 
 export default function CaptureSheet({ instance, onClose, showCodes }) {
   const policy = useMemo(
@@ -36,7 +37,7 @@ export default function CaptureSheet({ instance, onClose, showCodes }) {
         const w = await metaGet("weather");
         const t = today(w);
         const problem = t && sprayProblem(t.at, t.hours);
-        if (problem) setSprayNote(`Not a good time to spray: ${problem}.${t.windows.length ? ` Better ${t.windows.map(windowText).join(" or ")}.` : ""}`);
+        if (problem) setSprayNote(`${tr("Not a good time to spray: {why}.", { why: tr(problem) })}${t.windows.length ? ` ${tr("Better {times}.", { times: t.windows.map(windowText).join(tr(" or ")) })}` : ""}`);
         const wet = (w?.daily || []).slice(0, 2).find((d) => d.rain_mm >= 5 && d.prob_pct >= 50);
         if (wet) setRainAhead(wet);
       }
@@ -80,10 +81,10 @@ export default function CaptureSheet({ instance, onClose, showCodes }) {
 
   // What still stands between the person and Done, in plain words.
   const missing = [
-    photos < photoMin && `add ${photoMin - photos} photo${photoMin - photos > 1 ? "s" : ""}`,
-    needsVideo && !videos && "add a video",
-    needsVoice && !voices && "add a voice note",
-  ].filter(Boolean).join(", ") || "fill in the numbers";
+    photos < photoMin && tr(photoMin - photos > 1 ? "add {n} photos" : "add a photo", { n: photoMin - photos }),
+    needsVideo && !videos && tr("add a video"),
+    needsVoice && !voices && tr("add a voice note"),
+  ].filter(Boolean).join(", ") || tr("fill in the numbers");
   // − / + start from the last recorded value when the field is empty.
   const step = (f, d) => {
     const cur = fields[f.key] !== undefined && fields[f.key] !== "" ? Number(fields[f.key]) : Number(lastValues?.fields?.[f.key] ?? 0);
@@ -94,7 +95,7 @@ export default function CaptureSheet({ instance, onClose, showCodes }) {
     <div className="sheet" onClick={onClose}>
       <div className="panel" onClick={(e) => e.stopPropagation()}>
         <SheetClose onClose={onClose} />
-        <h2>{instance.title}</h2>
+        <h2>{taskTitle(instance)}</h2>
         {(showCodes || instance.params?.litres) && (
           <div className="code">
             {showCodes && `${instance.template_code} · ${instance.priority}`}
@@ -104,20 +105,20 @@ export default function CaptureSheet({ instance, onClose, showCodes }) {
 
         {instance.params?.basis?.method === "water_balance" && (
           <div className="instructions">
-            Replacing {instance.params.basis.replacing_mm} mm of a {instance.params.basis.deficit_mm} mm
-            soil-water deficit (computed from ET and rain).
+            {tr("Replacing {mm} mm of a {deficit} mm soil-water deficit (worked out from the weather and rain).",
+              { mm: instance.params.basis.replacing_mm, deficit: instance.params.basis.deficit_mm })}
           </div>
         )}
 
-        {instance.retake_reason && <div className="retake">Sent back: {instance.retake_reason}</div>}
+        {instance.retake_reason && <div className="retake">{tr("Sent back:")} {instance.retake_reason}</div>}
 
         {instance.params?.rotation?.last_product && isOpen && (
           <div className="retake">
-            Last fall armyworm spray: {instance.params.rotation.last_product}
-            {instance.params.rotation.last_irac_group ? ` (group ${instance.params.rotation.last_irac_group})` : ""}.
-            {" "}Use a different group
+            {tr("Last fall armyworm spray:")} {instance.params.rotation.last_product}
+            {instance.params.rotation.last_irac_group ? ` (${tr("group {g}", { g: instance.params.rotation.last_irac_group })})` : ""}.
+            {" "}{tr("Use a different group")}
             {instance.params.rotation.use_instead?.length
-              ? `: ${instance.params.rotation.use_instead.filter((o) => o.in_stock).map((o) => `${o.product} (group ${o.irac_group})`).join(" or ") || "none in stock, ask the owner"}`
+              ? `: ${instance.params.rotation.use_instead.filter((o) => o.in_stock).map((o) => `${o.product} (${tr("group {g}", { g: o.irac_group })})`).join(tr(" or ")) || tr("none in stock, ask the owner")}`
               : ""}.
           </div>
         )}
@@ -125,25 +126,25 @@ export default function CaptureSheet({ instance, onClose, showCodes }) {
         {sprayNote && isOpen && <div className="retake">{sprayNote}</div>}
         {rainAhead && isOpen && (
           <div className="retake">
-            Rain forecast ({rainAhead.rain_mm} mm, {rainAhead.prob_pct}%) within 24–48 h —
-            spray may wash off. Consider waiting.
+            {tr("Rain forecast ({mm} mm, {pct}%) within 24–48 h: the spray may wash off. Consider waiting.",
+              { mm: rainAhead.rain_mm, pct: rainAhead.prob_pct })}
           </div>
         )}
 
         {(instance.instructions || []).length > 0 && (
           <div className="instructions">
-            {(instance.instructions || []).map((s, i) => <div key={i}>{s.text}</div>)}
+            {(instance.instructions || []).map((s, i) => <div key={i}>{taskStep(instance, i, s.text)}</div>)}
           </div>
         )}
 
         {!isOpen && <TaskRecord instance={instance} policy={policy} />}
         {["done_reported", "needs_review", "blocked", "skip_pending"].includes(instance.state) && (
           <>
-            <div className="section-title">Add more evidence</div>
+            <div className="section-title">{tr("Add more evidence")}</div>
             <Attachments items={mediaItems} setItems={setMediaItems} taskCode={instance.template_code} />
             {mediaItems.length > 0 && (
               <button className="btn primary block" disabled={busy} onClick={submitExtra}>
-                {busy ? "Saving…" : `Add ${mediaItems.length} to this task`}
+                {busy ? tr("Saving…") : tr("Add {n} to this task", { n: mediaItems.length })}
               </button>
             )}
           </>
@@ -154,24 +155,24 @@ export default function CaptureSheet({ instance, onClose, showCodes }) {
             {(policy.fields || []).map((f) => (
               <div className="field" key={f.key}>
                 <label>
-                  {f.label || f.key}{f.unit ? ` (${f.unit})` : ""}
+                  {fieldLabel(instance.template_code, f.key, f.label || f.key)}{f.unit ? ` (${f.unit})` : ""}
                   {lastValues?.fields?.[f.key] !== undefined && (
-                    <span className="last-hint"> · last: {String(lastValues.fields[f.key])}</span>
+                    <span className="last-hint"> · {tr("last:")} {String(lastValues.fields[f.key])}</span>
                   )}
                 </label>
                 {f.type === "choice" ? (
                   <select value={fields[f.key] || ""} onChange={(e) => setFields({ ...fields, [f.key]: e.target.value })}>
                     <option value="">—</option>
-                    {f.options.map((o) => <option key={o} value={o}>{o}</option>)}
+                    {f.options.map((o) => <option key={o} value={o}>{tr(o)}</option>)}
                   </select>
                 ) : f.type === "number" ? (
                   // Big − / + for gloved hands; the last value is the starting hint.
                   <div className="stepper">
-                    <button type="button" aria-label={`Less ${f.label || f.key}`} onClick={() => step(f, -1)}>−</button>
+                    <button type="button" aria-label={`${tr("Less")} ${f.label || f.key}`} onClick={() => step(f, -1)}>−</button>
                     <input type="number" inputMode="decimal" value={fields[f.key] ?? ""}
-                      placeholder={lastValues?.fields?.[f.key] !== undefined ? `last: ${lastValues.fields[f.key]}` : f.unit || ""}
+                      placeholder={lastValues?.fields?.[f.key] !== undefined ? `${tr("last:")} ${lastValues.fields[f.key]}` : f.unit || ""}
                       onChange={(e) => setFields({ ...fields, [f.key]: e.target.value })} />
-                    <button type="button" aria-label={`More ${f.label || f.key}`} onClick={() => step(f, 1)}>+</button>
+                    <button type="button" aria-label={`${tr("More")} ${f.label || f.key}`} onClick={() => step(f, 1)}>+</button>
                   </div>
                 ) : (
                   <input type="text" value={fields[f.key] ?? ""} onChange={(e) => setFields({ ...fields, [f.key]: e.target.value })} />
@@ -181,23 +182,23 @@ export default function CaptureSheet({ instance, onClose, showCodes }) {
 
             <div className="field">
               <label>
-                Evidence
-                {photoMin > 0 && ` · photo ${photos}/${photoMin}${policy.pair ? " (before and after)" : ""}`}
-                {needsVideo && ` · video ${videos}/1`}
-                {needsVoice && ` · voice note ${voices}/1`}
-                {!photoMin && !needsVideo && !needsVoice && " (optional)"}
+                {tr("Evidence")}
+                {photoMin > 0 && ` · ${tr("photo")} ${photos}/${photoMin}${policy.pair ? ` (${tr("before and after")})` : ""}`}
+                {needsVideo && ` · ${tr("video")} ${videos}/1`}
+                {needsVoice && ` · ${tr("voice note")} ${voices}/1`}
+                {!photoMin && !needsVideo && !needsVoice && ` (${tr("optional")})`}
               </label>
               <Attachments items={mediaItems} setItems={setMediaItems} taskCode={instance.template_code}
                 need={{ photo: photos < photoMin, video: needsVideo && !videos, voice: needsVoice && !voices }} />
             </div>
 
             <button className="btn primary block" disabled={!ready || busy} onClick={submitDone}>
-              {busy ? "Saving…" : ready ? "Done" : `To finish: ${missing}`}
+              {busy ? tr("Saving…") : ready ? tr("Done") : `${tr("To finish:")} ${missing}`}
             </button>
 
             <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-              <button className="btn warn" style={{ flex: 1 }} onClick={() => setMode("skip")}>Skip…</button>
-              <button className="btn danger" style={{ flex: 1 }} onClick={() => setMode("problem")}>Problem…</button>
+              <button className="btn warn" style={{ flex: 1 }} onClick={() => setMode("skip")}>{tr("Skip…")}</button>
+              <button className="btn danger" style={{ flex: 1 }} onClick={() => setMode("problem")}>{tr("Problem…")}</button>
             </div>
           </>
         )}
@@ -205,30 +206,30 @@ export default function CaptureSheet({ instance, onClose, showCodes }) {
         {isOpen && mode === "skip" && (
           <>
             <div className="field">
-              <label>Why is it skipped?</label>
+              <label>{tr("Why is it skipped?")}</label>
               <select value={skipReason} onChange={(e) => setSkipReason(e.target.value)}>
-                {SKIP_REASONS.map((r) => <option key={r} value={r}>{r}</option>)}
+                {SKIP_REASONS.map((r) => <option key={r} value={r}>{tr(r)}</option>)}
               </select>
             </div>
             <div className="field">
-              <label>Note (optional)</label>
+              <label>{tr("Note (optional)")}</label>
               <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
             </div>
-            <button className="btn warn block" disabled={busy} onClick={submitSkip}>Request skip</button>
-            <button className="btn ghost block" onClick={() => setMode("capture")}>Back</button>
+            <button className="btn warn block" disabled={busy} onClick={submitSkip}>{tr("Request skip")}</button>
+            <button className="btn ghost block" onClick={() => setMode("capture")}>{tr("Back")}</button>
           </>
         )}
 
         {isOpen && mode === "problem" && (
           <>
             <div className="field">
-              <label>What is wrong?</label>
+              <label>{tr("What is wrong?")}</label>
               <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)}
-                placeholder="Describe the problem, or record a voice note…" />
+                placeholder={tr("Describe the problem, or record a voice note…")} />
             </div>
             <Attachments items={mediaItems} setItems={setMediaItems} taskCode={instance.template_code} />
-            <button className="btn danger block" disabled={busy} onClick={submitProblem}>Flag problem</button>
-            <button className="btn ghost block" onClick={() => setMode("capture")}>Back</button>
+            <button className="btn danger block" disabled={busy} onClick={submitProblem}>{tr("Flag problem")}</button>
+            <button className="btn ghost block" onClick={() => setMode("capture")}>{tr("Back")}</button>
           </>
         )}
       </div>
@@ -254,19 +255,19 @@ const STATUS = {
 
 function TaskRecord({ instance, policy }) {
   const s = instance.evidence_summary || {};
-  const labels = Object.fromEntries((policy.fields || []).map((f) => [f.key, `${f.label || f.key}${f.unit ? ` (${f.unit})` : ""}`]));
+  const labels = Object.fromEntries((policy.fields || []).map((f) => [f.key, `${fieldLabel(instance.template_code, f.key, f.label || f.key)}${f.unit ? ` (${f.unit})` : ""}`]));
   const fields = Object.entries(s.fields || {}).filter(([, v]) => v !== "" && v !== null && v !== undefined);
-  const media = [[s.photo_count, "photo"], [s.video_count, "video"], [s.voice_count, "voice note"]]
-    .filter(([n]) => n).map(([n, w]) => `${n} ${w}${n > 1 ? "s" : ""}`);
-  const when = (t) => new Date(t).toLocaleString("en-GB", { timeZone: "Africa/Harare", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const media = [[s.photo_count, "photo", "photos"], [s.video_count, "video", "videos"], [s.voice_count, "voice note", "voice notes"]]
+    .filter(([n]) => n).map(([n, one, many]) => `${n} ${tr(n > 1 ? many : one)}`);
+  const when = fmtDateTime;
   return (
     <div className="card">
-      <div className="kv"><span>Status</span><b>{STATUS[instance.state] || instance.state.replaceAll("_", " ")}</b></div>
-      {instance.due_at && <div className="kv"><span>Due</span><b>{when(instance.due_at)}</b></div>}
-      {instance.closed_at && <div className="kv"><span>Closed</span><b>{when(instance.closed_at)}</b></div>}
+      <div className="kv"><span>{tr("Status")}</span><b>{STATUS[instance.state] ? tr(STATUS[instance.state]) : instance.state.replaceAll("_", " ")}</b></div>
+      {instance.due_at && <div className="kv"><span>{tr("Due")}</span><b>{when(instance.due_at)}</b></div>}
+      {instance.closed_at && <div className="kv"><span>{tr("Closed")}</span><b>{when(instance.closed_at)}</b></div>}
       {fields.map(([k, v]) => <div className="kv" key={k}><span>{labels[k] || k.replaceAll("_", " ")}</span><b>{String(v)}</b></div>)}
-      {media.length > 0 && <div className="kv"><span>Evidence</span><b>{media.join(", ")}</b></div>}
-      {!fields.length && !media.length && <p className="evidence-note" style={{ textAlign: "left" }}>Nothing was recorded on this task.</p>}
+      {media.length > 0 && <div className="kv"><span>{tr("Evidence")}</span><b>{media.join(", ")}</b></div>}
+      {!fields.length && !media.length && <p className="evidence-note" style={{ textAlign: "left" }}>{tr("Nothing was recorded on this task.")}</p>}
     </div>
   );
 }

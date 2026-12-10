@@ -6,6 +6,7 @@ import { apiJson } from "../lib/api.js";
 import { metaGet, metaSet } from "../lib/db.js";
 import PlanSection from "../components/PlanSection.jsx";
 import FieldsSection from "../components/FieldsSection.jsx";
+import { tr } from "../lib/i18n.js";
 
 const STATUS_CHIP = { active: "state-verified_closed", planted: "P2", fallow: "P3", planned: "state-released", reserve: "P3",
   "to clear": "state-released", lost: "P1" };
@@ -32,7 +33,7 @@ export default function FarmView({ isConsole }) {
     })();
   }, []);
 
-  if (!data) return <div className="wrap"><div className="empty">Loading farm profile…</div></div>;
+  if (!data) return <div className="wrap"><div className="empty">{tr("Loading farm profile…")}</div></div>;
   const { farm, water, livestock, blocks } = data;
   const maxHa = Math.max(...blocks.map((b) => b.hectares));
 
@@ -40,65 +41,64 @@ export default function FarmView({ isConsole }) {
     <div className="wrap">
       <div className="daytitle">{farm.name}</div>
       <p className="farm-sub">{farm.subdivision} · {farm.location}</p>
-      {stale && <p className="evidence-note" style={{ marginBottom: 8 }}>Offline — showing last synced data</p>}
+      {stale && <p className="evidence-note" style={{ marginBottom: 8 }}>{tr("Offline: showing the last synced data")}</p>}
       <div className="tabs-inline" role="tablist">
-        {TABS.map(([k, l]) => <button type="button" role="tab" aria-selected={tab === k} key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>)}
+        {TABS.map(([k, l]) => <button type="button" role="tab" aria-selected={tab === k} key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{tr(l)}</button>)}
       </div>
       {tab === "map" && <>
       <FieldsSection isConsole={isConsole} center={farm.coordinates} />
       <div className="stat-row">
-        <div className="stat"><div className="v">{farm.total_ha}</div><div className="l">hectares</div></div>
-        <div className="stat"><div className="v">{farm.cropped_ha}</div><div className="l">cropped ha</div></div>
-        <div className="stat"><div className="v">{livestock.totals.cattle + livestock.totals.goats + livestock.totals.pigs}</div><div className="l">head stock</div></div>
+        <div className="stat"><div className="v">{farm.total_ha}</div><div className="l">{tr("hectares")}</div></div>
+        <div className="stat"><div className="v">{farm.cropped_ha}</div><div className="l">{tr("cropped ha")}</div></div>
+        <div className="stat"><div className="v">{livestock.totals.cattle + livestock.totals.goats + livestock.totals.pigs}</div><div className="l">{tr("head of stock")}</div></div>
       </div>
 
       </>}
       {tab === "plan" && <PlanSection />}
       {tab === "water" && <>
-      <div className="section-title">Water system</div>
+      <div className="section-title">{tr("Water system")}</div>
       <div className="card">
         {water.stored_pct !== null && (
           <div className="wb-gauge" style={{ marginTop: 2, marginBottom: 10 }}>
             <div className="track" style={{ background: "var(--b1)" }}>
               <div className="fill" style={{ width: `${Math.min(100, water.stored_pct)}%` }} />
-              <div className="mad" style={{ left: `${water.low_water_trigger_pct}%` }} title="T1 low-water line" />
+              <div className="mad" style={{ left: `${water.low_water_trigger_pct}%` }} title={tr("Low-water line")} />
             </div>
             <div className="wb-gauge-labels">
-              <span><b>{(water.stored_l / 1000).toFixed(1)} kL</b> stored ({water.stored_pct}%)</span>
-              <span>T1 at {water.low_water_trigger_pct}%</span>
+              <span><b>{(water.stored_l / 1000).toFixed(1)} kL</b> {tr("stored")} ({water.stored_pct}%)</span>
+              <span>{tr("Low-water alert at {n}%", { n: water.low_water_trigger_pct })}</span>
             </div>
           </div>
         )}
-        <div className="kv"><span>Borehole delivery</span><b>{water.borehole_lph.toLocaleString()} L/h</b></div>
-        <div className="kv"><span>Daily pumping capacity</span><b>{(water.daily_pump_capacity_l / 1000).toFixed(0)} kL · ~{water.pumping_hours_per_day} h</b></div>
-        <div className="kv"><span>Storage pool</span><b>{(water.pool_volume / 1000).toFixed(0)} kL</b></div>
+        <div className="kv"><span>{tr("Borehole delivery")}</span><b>{water.borehole_lph.toLocaleString()} L/h</b></div>
+        <div className="kv"><span>{tr("Daily pumping capacity")}</span><b>{(water.daily_pump_capacity_l / 1000).toFixed(0)} kL · ~{water.pumping_hours_per_day} h</b></div>
+        <div className="kv"><span>{tr("Storage pool")}</span><b>{(water.pool_volume / 1000).toFixed(0)} kL</b></div>
         <div className="kv">
-          <span>Main tank (usable)</span>
+          <span>{tr("Main tank (usable)")}</span>
           <b>{water.tank_usable_measured
-            ? `${(water.tank_usable / 1000).toFixed(0)} kL measured`
-            : `${water.tank_usable_range[0] / 1000}–${water.tank_usable_range[1] / 1000} kL est.`}</b>
+            ? `${(water.tank_usable / 1000).toFixed(0)} kL ${tr("measured")}`
+            : `${water.tank_usable_range[0] / 1000}–${water.tank_usable_range[1] / 1000} kL ${tr("estimated")}`}</b>
         </div>
-        <div className="kv"><span>Peak demand</span><b>{(water.peak_crop_demand_l_per_day / 1000).toFixed(1)} kL crops + {(water.stock_water_l_per_day / 1000).toFixed(1)} kL stock</b></div>
-        <div className="kv"><span>Pumping headroom</span><b>{water.pumping_headroom_pct}%</b></div>
+        <div className="kv"><span>{tr("Peak demand")}</span><b>{(water.peak_crop_demand_l_per_day / 1000).toFixed(1)} kL {tr("crops")} + {(water.stock_water_l_per_day / 1000).toFixed(1)} kL {tr("stock")}</b></div>
+        <div className="kv"><span>{tr("Pumping headroom")}</span><b>{water.pumping_headroom_pct}%</b></div>
         <div className="kv">
-          <span>Autonomy if borehole stops</span>
-          <b>{water.autonomy_days !== null ? `${water.autonomy_days} days now` : `${water.full_buffer_autonomy_days} days full`}</b>
+          <span>{tr("Days of water if the borehole stops")}</span>
+          <b>{water.autonomy_days !== null ? tr("{n} days now", { n: water.autonomy_days }) : tr("{n} days when full", { n: water.full_buffer_autonomy_days })}</b>
         </div>
         {!water.tank_usable_measured && (
           <p className="evidence-note" style={{ textAlign: "left", marginTop: 8 }}>
-            Tank volume is an estimate until Phase 0 rehabilitation measures it. The low end is used for
-            the low-water trigger, so alerts err early, not late.
+            {tr("Tank volume is an estimate until the tank repair measures it. The low end is used for the low-water alert, so alerts come early, not late.")}
           </p>
         )}
       </div>
 
       </>}
       {tab === "stock" && <>
-      <div className="section-title">Livestock</div>
+      <div className="section-title">{tr("Livestock")}</div>
       {livestock.herds.map((h) => (
         <div className="card" key={h.name}>
           <div className="row">
-            <h3>{SPECIES_LABEL[h.species] || h.species} · {h.breed}</h3>
+            <h3>{tr(SPECIES_LABEL[h.species] || h.species)} · {h.breed}</h3>
             <span className="farm-count">{h.head_count}</span>
           </div>
           <div className="meta"><span>{h.location}</span></div>
@@ -108,35 +108,35 @@ export default function FarmView({ isConsole }) {
       {livestock.flocks.map((f) => (
         <div className="card" key={f.name}>
           <div className="row">
-            <h3>Poultry · {f.name}</h3>
+            <h3>{tr("Poultry")} · {f.name}</h3>
             <span className="farm-count">{f.current_count}</span>
           </div>
           <div className="meta">
             <span>{f.house}</span>
-            <span>{f.purpose}</span>
-            {f.age_days !== null && <span>{Math.floor(f.age_days / 7)} weeks old</span>}
-            <span className="chip state-released">{f.stage}</span>
+            <span>{tr(f.purpose)}</span>
+            {f.age_days !== null && <span>{tr("{n} weeks old", { n: Math.floor(f.age_days / 7) })}</span>}
+            <span className="chip state-released">{tr(f.stage)}</span>
           </div>
         </div>
       ))}
 
       </>}
       {tab === "land" && <>
-      <div className="section-title">Land · {farm.cropped_ha} of {farm.total_ha} ha in use</div>
+      <div className="section-title">{tr("Land · {n} of {total} ha in use", { n: farm.cropped_ha, total: farm.total_ha })}</div>
       <div className="card">
         {blocks.map((b) => (
           <div className="farm-block" key={b.code}>
             <div className="farm-block-head">
               <span className="nm">{b.name}</span>
-              <span className={`chip ${STATUS_CHIP[b.status] || "P3"}`}>{STATUS_LABEL[b.status] || b.status}</span>
+              <span className={`chip ${STATUS_CHIP[b.status] || "P3"}`}>{tr(STATUS_LABEL[b.status] || b.status)}</span>
             </div>
             <div className="farm-bar"><div style={{ width: `${(b.hectares / maxHa) * 100}%` }} data-irrigated={b.irrigated} /></div>
             <div className="farm-block-meta">
               <span><b>{b.hectares} ha</b></span>
               {b.crop && <span>{b.crop}</span>}
               {b.soil && <span>{b.soil}</span>}
-              {b.plant_count && <span>{b.plant_count.toLocaleString()} plants</span>}
-              {b.irrigated && <span>irrigated</span>}
+              {b.plant_count && <span>{tr("{n} plants", { n: b.plant_count.toLocaleString() })}</span>}
+              {b.irrigated && <span>{tr("irrigated")}</span>}
             </div>
           </div>
         ))}

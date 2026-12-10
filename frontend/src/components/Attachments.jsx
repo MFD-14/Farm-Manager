@@ -3,6 +3,7 @@
 // with the task; nothing here needs signal.
 import React, { useEffect, useRef, useState } from "react";
 import { compressAndStamp, startVoiceNote } from "../lib/capture.js";
+import { tr } from "../lib/i18n.js";
 
 const BIG_VIDEO = 40 * 1024 * 1024;
 // Line icons (same family as the menu), not emoji: emoji render differently on
@@ -48,7 +49,7 @@ export default function Attachments({ items, setItems, taskCode, need = {} }) {
           add({ kind: "audio", blob: file, source, file_modified: file.lastModified || null });
         }
       } catch {
-        setErr("Couldn't read that file.");
+        setErr(tr("Couldn't read that file."));
       }
     }
     e.target.value = "";
@@ -66,7 +67,7 @@ export default function Attachments({ items, setItems, taskCode, need = {} }) {
       setSeconds(0);
       setRecording(await startVoiceNote());
     } catch {
-      setErr("Microphone not available. Allow it in the phone's settings.");
+      setErr(tr("Microphone not available. Allow it in the phone's settings."));
     }
   }
 
@@ -81,22 +82,22 @@ export default function Attachments({ items, setItems, taskCode, need = {} }) {
       <input ref={videoRef} type="file" accept="video/*" capture="environment" hidden onChange={(e) => onFiles(e, "camera")} />
       <div className="attach-btns">
         <button type="button" className={`attach-btn ${need.photo ? "need" : ""}`} onClick={() => camRef.current?.click()}>
-          <Ico d={ICON.photo} />Photo
+          <Ico d={ICON.photo} />{tr("Photo")}
         </button>
         <button type="button" className="attach-btn" onClick={() => galleryRef.current?.click()}>
-          <Ico d={ICON.gallery} />Gallery
+          <Ico d={ICON.gallery} />{tr("Gallery")}
         </button>
         <button type="button" className={`attach-btn ${need.video ? "need" : ""}`} onClick={() => videoRef.current?.click()}>
-          <Ico d={ICON.video} />Video
+          <Ico d={ICON.video} />{tr("Video")}
         </button>
         <button type="button" className={`attach-btn ${recording ? "rec" : ""} ${need.voice ? "need" : ""}`} onClick={toggleVoice}>
-          <Ico d={recording ? ICON.stop : ICON.voice} />{recording ? `Stop ${seconds}s` : "Voice"}
+          <Ico d={recording ? ICON.stop : ICON.voice} />{recording ? tr("Stop {n}s", { n: seconds }) : tr("Voice")}
         </button>
       </div>
       {photos.length > 0 && (
         <div className="photo-strip">
           {photos.map((m) => (
-            <button type="button" key={m.media_uuid} className="thumb" title="Remove"
+            <button type="button" key={m.media_uuid} className="thumb" title={tr("Remove")}
               onClick={() => setItems((p) => p.filter((x) => x.media_uuid !== m.media_uuid))}>
               <img src={m.preview} alt="" />
               <span>×</span>
@@ -106,13 +107,13 @@ export default function Attachments({ items, setItems, taskCode, need = {} }) {
       )}
       {others.map((m) => (
         <div className="attach-item" key={m.media_uuid}>
-          <span>{m.kind === "video" ? "Video" : "Voice note"}{m.seconds ? ` · ${m.seconds}s` : ""} · {mb(m.blob.size)}
-            {m.source === "gallery" ? " · from gallery" : ""}</span>
-          <button type="button" className="link-btn" onClick={() => setItems((p) => p.filter((x) => x.media_uuid !== m.media_uuid))}>Remove</button>
+          <span>{tr(m.kind === "video" ? "Video" : "Voice note")}{m.seconds ? ` · ${m.seconds}s` : ""} · {mb(m.blob.size)}
+            {m.source === "gallery" ? ` · ${tr("from gallery")}` : ""}</span>
+          <button type="button" className="link-btn" onClick={() => setItems((p) => p.filter((x) => x.media_uuid !== m.media_uuid))}>{tr("Remove")}</button>
         </div>
       ))}
-      {bigVideo && <p className="evidence-note">Large video: it uploads in pieces and resumes if the signal drops.</p>}
-      <p className="evidence-note">Saved on this phone now; uploads by itself when there's signal.</p>
+      {bigVideo && <p className="evidence-note">{tr("Large video: it uploads in pieces and resumes if the signal drops.")}</p>}
+      <p className="evidence-note">{tr("Saved on this phone now; uploads by itself when there's signal.")}</p>
       {err && <p className="form-msg bad">{err}</p>}
     </div>
   );

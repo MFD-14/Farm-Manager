@@ -5,8 +5,9 @@ import React, { useEffect, useState, useCallback } from "react";
 import { apiJson } from "../lib/api.js";
 import { metaGet, metaSet, pendingEvents } from "../lib/db.js";
 import { clockInOut } from "../lib/capture.js";
+import { tr, fmtDate, fmtDateTime } from "../lib/i18n.js";
 
-const at = (t) => new Date(t).toLocaleString("en-GB", { timeZone: "Africa/Harare", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const at = (t) => `${fmtDate(t, "weekday")} ${fmtDateTime(t)}`;
 
 export default function ClockCard({ user, onCountsChanged }) {
   const [entries, setEntries] = useState([]);
@@ -37,17 +38,17 @@ export default function ClockCard({ user, onCountsChanged }) {
     <>
       <div className="card">
         <div className="row">
-          <h3>{isIn ? `Clocked in since ${at(mine.device_time || mine.server_time)}` : "Clocked out"}</h3>
+          <h3>{isIn ? tr("Clocked in since {time}", { time: at(mine.device_time || mine.server_time) }) : tr("Clocked out")}</h3>
         </div>
-        <button type="button" className={`btn block ${isIn ? "ghost" : "primary"}`} onClick={tap}>{isIn ? "Clock out" : "Clock in"}</button>
+        <button type="button" className={`btn block ${isIn ? "ghost" : "primary"}`} onClick={tap}>{isIn ? tr("Clock out") : tr("Clock in")}</button>
       </div>
       {entries.slice(0, 20).map((e) => (
         <div className="kv" key={e.event_uuid}>
-          <span>{e.by || "Someone"} · clocked {e.clock}{e.queued ? " (waiting to sync)" : ""}</span>
+          <span>{e.by || tr("Someone")} · {tr(e.clock === "in" ? "clocked in" : "clocked out")}{e.queued ? ` (${tr("waiting to sync")})` : ""}</span>
           <b>{at(e.device_time || e.server_time)}</b>
         </div>
       ))}
-      <div className="section-title">Weekly attendance sheets (F-02)</div>
+      <div className="section-title">{tr("Weekly attendance sheets")}</div>
     </>
   );
 }

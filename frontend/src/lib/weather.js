@@ -26,7 +26,7 @@ export const windowText = (w) => `${hh(w.from)}–${hh(w.to)}`;
 // Same limits as the server's spraying windows.
 export function sprayProblem(hour, hours) {
   if (!hour) return null;
-  if (hour.wind_kmh > 15) return `too windy (${Math.round(hour.wind_kmh)} km/h), the spray will drift`;
+  if (hour.wind_kmh > 15) return "too windy, the spray will drift";
   const i = hours.indexOf(hour);
   if (hours.slice(i, i + 4).some((a) => a.rain_mm >= 0.2 || a.prob_pct >= 40)) return "rain is likely before the spray dries";
   if (hour.delta_t > 8) return "too hot and dry, the spray will evaporate";
@@ -45,11 +45,12 @@ export function today(weather, now = new Date()) {
   const at = hours.find((h) => h.time === `${date}T${hh(hour)}`) || null;
   const windows = (weather.spray || []).filter((w) => w.date === date && w.to > hour)
     .map((w) => ({ ...w, from: Math.max(w.from, hour) }));
+  // Warnings as { text, vars } for tr().
   const alerts = [
-    day.tmax >= 35 && `Heat: ${Math.round(day.tmax)}°C. Water early, shade the nursery`,
-    day.tmin <= 2 && `Frost risk: ${Math.round(day.tmin)}°C tonight`,
-    day.gust_kmh >= 50 && `Strong wind: gusts to ${Math.round(day.gust_kmh)} km/h`,
-    day.rain_mm >= 20 && day.prob_pct >= 60 && `Heavy rain likely: ${Math.round(day.rain_mm)} mm`,
+    day.tmax >= 35 && { text: "Heat: {t}°C. Water early, shade the nursery", vars: { t: Math.round(day.tmax) } },
+    day.tmin <= 2 && { text: "Frost risk: {t}°C tonight", vars: { t: Math.round(day.tmin) } },
+    day.gust_kmh >= 50 && { text: "Strong wind: gusts to {n} km/h", vars: { n: Math.round(day.gust_kmh) } },
+    day.rain_mm >= 20 && day.prob_pct >= 60 && { text: "Heavy rain likely: {mm} mm", vars: { mm: Math.round(day.rain_mm) } },
   ].filter(Boolean);
   return { day, at, hours, windows, alerts, tomorrow: weather.daily.find((d) => d.date > date) || null,
     ageHours: Math.round((now - new Date(weather.fetched_at)) / 3_600_000) };

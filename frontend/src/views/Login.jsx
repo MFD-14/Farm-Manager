@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { errorMessage, apiJson } from "../lib/api.js";
 import AboutSheet, { COPYRIGHT } from "../components/AboutSheet.jsx";
+import { tr, getLang, setLang } from "../lib/i18n.js";
 
 export default function Login({ onLogin, notice }) {
   const [email, setEmail] = useState("");
@@ -10,6 +11,7 @@ export default function Login({ onLogin, notice }) {
   const [showAbout, setShowAbout] = useState(false);
   // "signin" | "signup" | "requested" (sign-up sent, waiting for the owner)
   const [mode, setMode] = useState("signin");
+  const [langShown, setLangShown] = useState(getLang); // re-renders this screen in the chosen language
   const [name, setName] = useState("");
   const [confirm, setConfirm] = useState("");
   const [phone, setPhone] = useState("");
@@ -32,9 +34,9 @@ export default function Login({ onLogin, notice }) {
       await onLogin(email.trim(), password);
     } catch (e2) {
       const reachedServer = e2.status >= 400 && e2.status < 500;
-      setErr(e2.status === 401 ? "Wrong email or password"
+      setErr(e2.status === 401 ? tr("Wrong email or password")
         : reachedServer ? errorMessage(e2)
-        : "Cannot reach the farm server. Check the phone's internet connection and try again.");
+        : tr("Cannot reach the farm server. Check the phone's internet connection and try again."));
     } finally {
       setBusy(false);
     }
@@ -46,12 +48,11 @@ export default function Login({ onLogin, notice }) {
   if (mode === "requested") {
     return (
       <div className="login">
-        <h1>Account requested</h1>
+        <h1>{tr("Account requested")}</h1>
         <div className="tagline">
-          Thanks{name ? `, ${name.trim().split(" ")[0]}` : ""}. The farm owner needs to approve your account.
-          Once they have, sign in with <b>{email.trim()}</b> and the password you chose.
+          {tr("Thanks. The farm owner needs to approve your account. Once they have, sign in with {email} and the password you chose.", { email: email.trim() })}
         </div>
-        <button type="button" className="btn primary block" onClick={() => switchMode("signin")}>Back to sign in</button>
+        <button type="button" className="btn primary block" onClick={() => switchMode("signin")}>{tr("Back to sign in")}</button>
       </div>
     );
   }
@@ -69,46 +70,50 @@ export default function Login({ onLogin, notice }) {
       {notice && <p className="form-msg bad">{notice}</p>}
       {signup && (
         <div className="field">
-          <label>Your name</label>
+          <label>{tr("Your name")}</label>
           <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
         </div>
       )}
       <div className="field">
-        <label>Email</label>
+        <label>{tr("Email")}</label>
         <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" />
       </div>
       <div className="field">
-        <label>Password</label>
+        <label>{tr("Password")}</label>
         <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
           autoComplete={signup ? "new-password" : "current-password"}
-          placeholder={signup ? "At least 8 characters" : undefined} />
+          placeholder={signup ? tr("At least 8 characters") : undefined} />
       </div>
       {signup && (
         <>
           <div className="field">
-            <label>Password again</label>
+            <label>{tr("Password again")}</label>
             <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
           </div>
           <div className="field">
-            <label>Phone (WhatsApp, optional)</label>
+            <label>{tr("Phone (WhatsApp, optional)")}</label>
             <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+263…" autoComplete="tel" />
           </div>
-          {confirm && confirm !== password && <p className="form-msg bad">The two passwords don't match.</p>}
+          {confirm && confirm !== password && <p className="form-msg bad">{tr("The two passwords don't match.")}</p>}
         </>
       )}
       {err && <p style={{ color: "var(--r5)", fontSize: 13 }}>{err}</p>}
       {signup ? (
         <button className="btn primary block"
           disabled={busy || !name.trim() || !email || password.length < 8 || password !== confirm}>
-          {busy ? "Sending…" : "Create account"}
+          {busy ? tr("Sending…") : tr("Create account")}
         </button>
       ) : (
         <button className="btn primary block" disabled={busy || !email || !password}>
-          {busy ? "Signing in…" : "Sign in"}
+          {busy ? tr("Signing in…") : tr("Sign in")}
         </button>
       )}
       <button type="button" className="link-btn" onClick={() => switchMode(signup ? "signin" : "signup")}>
-        {signup ? "I already have an account" : "New here? Create an account"}
+        {tr(signup ? "I already have an account" : "New here? Create an account")}
+      </button>
+      {/* The language can be chosen before signing in, too. */}
+      <button type="button" className="link-btn" onClick={() => { setLang(getLang() === "sn" ? "en" : "sn"); setLangShown(getLang()); }}>
+        {langShown === "sn" ? "English" : "ChiShona"}
       </button>
       <button type="button" className="login-copyright" onClick={() => setShowAbout(true)}>
         {COPYRIGHT}

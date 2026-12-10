@@ -7,6 +7,7 @@
 import React, { useEffect, useState } from "react";
 import { apiJson } from "../lib/api.js";
 import { metaGet, metaSet } from "../lib/db.js";
+import { tr, fmtDate, getLang } from "../lib/i18n.js";
 
 // Kwekwe long-term monthly norms (mm), from the farm climate calendar.
 const MONTH_NORMS = { 1: 170, 2: 160, 3: 100, 4: 30, 5: 5, 6: 2, 7: 1, 8: 2, 9: 10, 10: 40, 11: 100, 12: 160 };
@@ -44,31 +45,30 @@ export default function RainView({ onCaptureToday }) {
     })();
   }, []);
 
-  if (!data) return <div className="wrap"><div className="empty">No rainfall data yet. Record the first W-08 gauge reading.</div></div>;
+  if (!data) return <div className="wrap"><div className="empty">{tr("No rainfall data yet. Record the first rain gauge reading.")}</div></div>;
 
   const fill = Math.max(0, Math.min(1, data.today_mm / HEAVY_DAY_MM));
   const seasonPct = Math.min(100, Math.round((data.season.total_mm / SEASON_NORM_MM) * 100));
 
   return (
     <div className="wrap">
-      <div className="daytitle">Rainfall</div>
-      {stale && <p className="evidence-note" style={{ marginBottom: 8 }}>Offline — showing last synced data</p>}
+      <div className="daytitle">{tr("Rainfall")}</div>
+      {stale && <p className="evidence-note" style={{ marginBottom: 8 }}>{tr("Offline: showing the last synced data")}</p>}
 
       <div className="rain-hero card">
         <Drop fill={fill} />
         <div className="rain-today">
           <div className="mm">{fmt(data.today_mm)}<span> mm</span></div>
-          <div className="lbl">{data.today_has_reading === false ? "no gauge reading yet today" : "today"}</div>
+          <div className="lbl">{tr(data.today_has_reading === false ? "no gauge reading yet today" : "today")}</div>
           {data.last_reading && (
             <div className="last">
-              last reading {fmt(data.last_reading.mm)} mm ·{" "}
-              {new Date(data.last_reading.at).toLocaleDateString("en-GB", { timeZone: "Africa/Harare", day: "numeric", month: "short" })}
+              {tr("last reading {mm} mm", { mm: fmt(data.last_reading.mm) })} · {fmtDate(data.last_reading.at)}
             </div>
           )}
           {onCaptureToday && (
             <button className="btn primary" style={{ marginTop: 10, padding: "10px 16px", fontSize: 14 }}
               onClick={onCaptureToday}>
-              Record today&apos;s reading
+              {tr("Record today's reading")}
             </button>
           )}
         </div>
@@ -78,16 +78,16 @@ export default function RainView({ onCaptureToday }) {
 
       <div className="rain-seg">
         {[["daily", "Daily"], ["weekly", "Weekly"], ["monthly", "Monthly"]].map(([k, label]) => (
-          <button key={k} className={mode === k ? "on" : ""} onClick={() => setMode(k)}>{label}</button>
+          <button key={k} className={mode === k ? "on" : ""} onClick={() => setMode(k)}>{tr(label)}</button>
         ))}
       </div>
 
       {mode === "daily" && (
         <>
-          <div className="section-title">Last 14 days</div>
+          <div className="section-title">{tr("Last 14 days")}</div>
           <BarCard
             items={data.days.map((d) => ({ key: d.date, mm: d.mm, label: d.date.slice(8), est: d.estimated, source: d.source }))}
-            emptyText="No readings in this window."
+            emptyText={tr("No readings in this window.")}
           />
           {data.days.some((d) => d.estimated) && <EstLegend />}
         </>
@@ -95,7 +95,7 @@ export default function RainView({ onCaptureToday }) {
 
       {mode === "weekly" && (
         <>
-          <div className="section-title">Last 12 weeks · totals</div>
+          <div className="section-title">{tr("Last 12 weeks · totals")}</div>
           <BarCard
             items={data.weeks.map((w) => ({
               key: w.week_start, mm: w.mm,
@@ -103,7 +103,7 @@ export default function RainView({ onCaptureToday }) {
               sub: w.rain_days ? `${w.rain_days}d` : "",
               est: w.estimated_days > 0,
             }))}
-            emptyText="No readings in the last 12 weeks."
+            emptyText={tr("No readings in the last 12 weeks.")}
           />
           {data.weeks.some((w) => w.estimated_days) && <EstLegend some />}
           <WeeklySummary weeks={data.weeks} />
@@ -112,7 +112,7 @@ export default function RainView({ onCaptureToday }) {
 
       {mode === "monthly" && (
         <>
-          <div className="section-title">Last 12 months · against Kwekwe norm</div>
+          <div className="section-title">{tr("Last 12 months · against the Kwekwe normal")}</div>
           <BarCard
             items={data.months.map((m) => {
               const monthNum = Number(m.month.slice(5, 7));
@@ -123,38 +123,38 @@ export default function RainView({ onCaptureToday }) {
                 est: m.estimated_days > 0,
               };
             })}
-            emptyText="No readings in the last 12 months."
+            emptyText={tr("No readings in the last 12 months.")}
             showNorm
           />
           <div className="card rain-legend">
-            <span><i className="sw actual" /> recorded</span>
-            <span><i className="sw norm" /> monthly norm</span>
-            {data.months.some((m) => m.estimated_days) && <span><i className="sw est" /> includes estimated days</span>}
+            <span><i className="sw actual" /> {tr("recorded")}</span>
+            <span><i className="sw norm" /> {tr("monthly normal")}</span>
+            {data.months.some((m) => m.estimated_days) && <span><i className="sw est" /> {tr("includes estimated days")}</span>}
           </div>
         </>
       )}
 
-      <div className="section-title">Season · from {fmtDate(data.season.start)}</div>
+      <div className="section-title">{tr("Season · from {date}", { date: fmtDate(data.season.start) })}</div>
       {data.seasons?.length > 0 && <SeasonChart seasons={data.seasons} />}
       <div className="card">
-        <div className="kv"><span>Season to date</span><b>{fmt(data.season.total_mm)} mm</b></div>
+        <div className="kv"><span>{tr("Season to date")}</span><b>{fmt(data.season.total_mm)} mm</b></div>
         <div className="rain-season-track">
           <div className="fill" style={{ width: `${seasonPct}%` }} />
-          <span className="norm">norm {SEASON_NORM_MM} mm</span>
+          <span className="norm">{tr("normal {mm} mm", { mm: SEASON_NORM_MM })}</span>
         </div>
-        <div className="kv"><span>Rain days</span><b>{data.season.rain_days}</b></div>
+        <div className="kv"><span>{tr("Rain days")}</span><b>{data.season.rain_days}</b></div>
         {data.season.wettest_day && (
-          <div className="kv"><span>Wettest day</span>
-            <b>{fmt(data.season.wettest_day.mm)} mm · {fmtDate(data.season.wettest_day.date)}{data.season.wettest_day.estimated ? " (estimated)" : ""}</b>
+          <div className="kv"><span>{tr("Wettest day")}</span>
+            <b>{fmt(data.season.wettest_day.mm)} mm · {fmtDate(data.season.wettest_day.date)}{data.season.wettest_day.estimated ? ` (${tr("estimated")})` : ""}</b>
           </div>
         )}
         {data.season.estimated_days > 0 && (
           <p className="evidence-note" style={{ textAlign: "left", marginTop: 8 }}>
-            Includes {data.season.estimated_days} day{data.season.estimated_days === 1 ? "" : "s"} without a gauge reading, estimated from public records (Open-Meteo, NASA POWER).
+            {tr("Includes {n} days without a gauge reading, estimated from public records (Open-Meteo, NASA POWER).", { n: data.season.estimated_days })}
           </p>
         )}
         <p className="evidence-note" style={{ textAlign: "left", marginTop: 8 }}>
-          A gauge reading of 15 mm or more in 24 hours suppresses tomorrow&apos;s irrigation shifts automatically (rule T2).
+          {tr("A gauge reading of 15 mm or more in 24 hours cancels tomorrow's irrigation shifts automatically.")}
         </p>
       </div>
     </div>
@@ -171,7 +171,7 @@ function BarCard({ items, emptyText, showNorm = false }) {
       <div className="rain-bars" style={{ minHeight: H + 44 }}>
         {items.length === 0 && <div className="empty" style={{ padding: 18 }}>{emptyText}</div>}
         {items.map((i) => (
-          <div className="rain-bar" key={i.key} title={`${i.key}: ${fmt(i.mm)} mm${i.est ? ` (${i.source ? `estimated, ${SOURCE_NAME[i.source]}` : "includes estimates"})` : ""}`}>
+          <div className="rain-bar" key={i.key} title={`${i.key}: ${fmt(i.mm)} mm${i.est ? ` (${i.source ? `${tr("estimated")}, ${tr(SOURCE_NAME[i.source])}` : tr("includes estimates")})` : ""}`}>
             <span className="v">{i.mm > 0 ? fmt(i.mm) : ""}</span>
             <div className="stack" style={{ height: H }}>
               {showNorm && i.norm !== undefined && (
@@ -194,8 +194,8 @@ const SOURCE_NAME = { gauge: "farm gauge", "open-meteo": "Open-Meteo", nasa: "NA
 function EstLegend({ some }) {
   return (
     <div className="card rain-legend">
-      <span><i className="sw actual" /> farm gauge</span>
-      <span><i className="sw est" /> {some ? "includes estimated days" : "estimated (no gauge reading)"}</span>
+      <span><i className="sw actual" /> {tr("farm gauge")}</span>
+      <span><i className="sw est" /> {tr(some ? "includes estimated days" : "estimated (no gauge reading)")}</span>
     </div>
   );
 }
@@ -207,13 +207,13 @@ function ForecastStrip({ forecast }) {
   const ageH = Math.round((Date.now() - new Date(forecast.fetched_at).getTime()) / 3_600_000);
   return (
     <>
-      <div className="section-title">Next 7 days · forecast{ageH > 24 ? ` (stale, ${ageH}h old)` : ""}</div>
+      <div className="section-title">{tr("Next 7 days · forecast")}{ageH > 24 ? ` (${tr("{n} hours old", { n: ageH })})` : ""}</div>
       <div className="card rain-fc">
         {forecast.daily.slice(0, 7).map((d, i) => {
           const heavy = d.rain_mm >= 15 && d.prob_pct >= 60;
           return (
             <div className={`fc-day ${heavy ? "heavy" : ""}`} key={d.date}>
-              <span className="fd">{i === 0 ? "Today" : dayLabel(d.date)}</span>
+              <span className="fd">{i === 0 ? tr("Today") : dayLabel(d.date)}</span>
               <svg width="16" height="20" viewBox="0 0 16 20" style={{ opacity: Math.max(0.15, d.prob_pct / 100) }}>
                 <path d="M8 1 C9.5 5 14 9 14 13 a6 6 0 1 1 -12 0 C2 9 6.5 5 8 1 Z"
                   fill="#2980b9" />
@@ -251,7 +251,7 @@ function SeasonChart({ seasons }) {
 
   const gridLines = [200, 400, 600, 800].filter((g) => g < maxMm);
   const monthTicks = SEASON_MONTHS.map((m, i) => ({
-    label: "ONDJFMAMJJAS"[i],
+    label: (getLang() === "sn" ? "GMZNKKKCCCNG" : "ONDJFMAMJJAS")[i], // month initials, October first
     d: SEASON_MONTHS.slice(0, i).reduce((a, mo) => a + MONTH_DAYS[mo], 0),
   }));
 
@@ -291,7 +291,7 @@ function SeasonChart({ seasons }) {
       <div className="rain-legend" style={{ paddingTop: 4 }}>
         {current && <span><i className="sw line-cur" /> {current.label}</span>}
         {previous && <span><i className="sw line-prev" /> {previous.label}</span>}
-        <span><i className="sw line-norm" /> norm</span>
+        <span><i className="sw line-norm" /> {tr("normal")}</span>
       </div>
       {previous && current && (
         <p className="evidence-note" style={{ textAlign: "left", padding: "0 2px 4px" }}>
@@ -309,10 +309,11 @@ function seasonVerdict(current, previous) {
   const prevAtSameDay = [...previous.points].reverse().find((p) => p.d <= day)?.mm ?? 0;
   const nowMm = current.total_mm;
   const diff = Math.round((nowMm - prevAtSameDay) * 10) / 10;
-  if (Math.abs(diff) < 10) return `Tracking last season almost exactly at this point (${fmt(prevAtSameDay)} mm by the same day).`;
+  const vars = { mm: fmt(Math.abs(diff)), prev: fmt(prevAtSameDay) };
+  if (Math.abs(diff) < 10) return tr("Tracking last season almost exactly at this point ({prev} mm by the same day).", vars);
   return diff > 0
-    ? `${fmt(diff)} mm ahead of last season at this point (${fmt(prevAtSameDay)} mm by the same day).`
-    : `${fmt(-diff)} mm behind last season at this point (${fmt(prevAtSameDay)} mm by the same day).`;
+    ? tr("{mm} mm ahead of last season at this point ({prev} mm by the same day).", vars)
+    : tr("{mm} mm behind last season at this point ({prev} mm by the same day).", vars);
 }
 
 function WeeklySummary({ weeks }) {
@@ -322,9 +323,9 @@ function WeeklySummary({ weeks }) {
   const thisWeek = weeks[weeks.length - 1];
   return (
     <div className="card">
-      <div className="kv"><span>This week</span><b>{fmt(thisWeek.mm)} mm · {thisWeek.rain_days} rain day{thisWeek.rain_days === 1 ? "" : "s"}</b></div>
-      <div className="kv"><span>12-week total</span><b>{fmt(total)} mm</b></div>
-      <div className="kv"><span>Wettest week</span><b>{fmt(best.mm)} mm · wk of {wkLabel(best.week_start)}</b></div>
+      <div className="kv"><span>{tr("This week")}</span><b>{fmt(thisWeek.mm)} mm · {tr("{n} rain days", { n: thisWeek.rain_days })}</b></div>
+      <div className="kv"><span>{tr("12-week total")}</span><b>{fmt(total)} mm</b></div>
+      <div className="kv"><span>{tr("Wettest week")}</span><b>{fmt(best.mm)} mm · {tr("week of {date}", { date: wkLabel(best.week_start) })}</b></div>
     </div>
   );
 }
@@ -358,7 +359,6 @@ function Drop({ fill }) {
 }
 
 const fmt = (n) => (Math.round(n * 10) / 10).toString();
-const fmtDate = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-const dayLabel = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "short" });
-const wkLabel = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-const moLabel = (m) => new Date(m + "-15T12:00:00Z").toLocaleDateString("en-GB", { month: "short" });
+const dayLabel = (d) => fmtDate(d, "weekday");
+const wkLabel = (d) => fmtDate(d);
+const moLabel = (m) => fmtDate(`${m}-15`, "month");

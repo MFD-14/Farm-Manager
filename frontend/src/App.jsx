@@ -21,6 +21,7 @@ import ClockCard from "./components/ClockCard.jsx";
 import { WalkButton } from "./components/FieldsSection.jsx";
 
 import Login from "./views/Login.jsx";
+import { tr, getLang, setLang } from "./lib/i18n.js";
 
 const LEAF_ICON = "M11 20A7 7 0 019.8 6.9C15.5 4.9 17 3.5 19 2c1 2 2 4.5 2 8 0 5.5-4.8 10-10 10zM2 21c0-3 1.9-5.5 4.5-6.3";
 const WALK = ["A-02", "A-03", "W-05", "C-04", "C-05", "C-INSPECT", "W-ACCESS"];
@@ -48,7 +49,6 @@ const MENU = [
 ];
 
 const GROUPS = [["today", "Today", "Nhasi"], ["farm", "Farm", "Purazi"], ["records", "Records", "Marekodhi"], ["reports", "Reports", "Mishumo"]];
-const SN = { Account: "Akaundi", Sync: "Kuwirirana", Help: "Rubatsiro" };
 
 function Icon({ d, size = 20 }) {
   return (
@@ -65,7 +65,8 @@ export default function App() {
   const [syncing, setSyncing] = useState(false);
   const [tab, setTab] = useState(null);
   const [showMenu, setShowMenu] = useState(false);
-  const [lang, setLang] = useState(() => { try { return localStorage.getItem("lang") || "en"; } catch { return "en"; } });
+  const [, setLangState] = useState(getLang); // re-render on switch
+  const lang = getLang();
   const [alerts, setAlerts] = useState(0); // bell: work waiting on this person
   const [badges, setBadges] = useState({}); // menu counts: review queue, tasks left today
   const [showAbout, setShowAbout] = useState(false);
@@ -200,9 +201,10 @@ export default function App() {
   const go = (key) => { setTab(key); setShowMenu(false); };
   const openSheet = (fn) => { setShowMenu(false); fn(true); };
   const t = (m) => (lang === "sn" && m.sn) || m.label;
-  const word = (w) => (lang === "sn" && SN[w]) || w;
-  const toggleLang = () => { const next = lang === "en" ? "sn" : "en"; setLang(next); try { localStorage.setItem("lang", next); } catch { /* private mode */ } };
-  const roleLabel = isOwner ? "Owner" : isConsole ? "Task manager" : "Caretaker";
+  const word = tr;
+  // Switching language re-renders the whole app, so every screen redraws in it.
+  const toggleLang = () => { const next = lang === "en" ? "sn" : "en"; setLang(next); setLangState(next); };
+  const roleLabel = tr(isOwner ? "Owner" : isConsole ? "Task manager" : "Caretaker");
   const initials = (user.name || user.email).split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 
   const views = {
@@ -238,8 +240,8 @@ export default function App() {
           <div className="brand">Woodlands</div>
         </div>
         <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-          {!online && <span className="badge offline">offline</span>}
-          <button type="button" className="about-btn" aria-label={lang === "en" ? "Shona menu" : "English menu"} onClick={toggleLang}>
+          {!online && <span className="badge offline">{tr("offline")}</span>}
+          <button type="button" className="about-btn" aria-label={lang === "en" ? "ChiShona" : "English"} onClick={toggleLang}>
             <Icon d="M12 21a9 9 0 100-18 9 9 0 000 18zM3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18" size={18} />
           </button>
           <button type="button" className="about-btn" aria-label={`${alerts} waiting`}
@@ -249,7 +251,7 @@ export default function App() {
           </button>
           <button type="button" className="sync-badge-btn" aria-label="Sync and uploads" onClick={() => setShowSync(true)}>
             <span className={`badge ${pending ? "sync-pending" : "sync-ok"}`}>
-              {syncing ? "syncing…" : pending ? `${pending} unsynced` : "synced"}
+              {syncing ? tr("syncing…") : pending ? tr("{n} unsynced", { n: pending }) : tr("synced")}
             </span>
           </button>
         </div>

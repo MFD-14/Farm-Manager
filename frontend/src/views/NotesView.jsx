@@ -7,8 +7,9 @@ import { metaGet, metaSet, pendingEvents } from "../lib/db.js";
 import { saveNote } from "../lib/capture.js";
 import Attachments from "../components/Attachments.jsx";
 import { EvidencePhoto, EvidencePlayer } from "./OwnerView.jsx";
+import { tr, fmtDateTime } from "../lib/i18n.js";
 
-const when = (t) => new Date(t).toLocaleString("en-GB", { timeZone: "Africa/Harare", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const when = (t) => fmtDateTime(t);
 
 export default function NotesView({ onCountsChanged }) {
   const [text, setText] = useState("");
@@ -38,29 +39,29 @@ export default function NotesView({ onCountsChanged }) {
 
   return (
     <div className="wrap">
-      <div className="daytitle">Notes</div>
+      <div className="daytitle">{tr("Notes")}</div>
       <div className="card">
-        <textarea className="note-input" rows={3} placeholder="What did you see?" value={text} onChange={(e) => setText(e.target.value)} />
+        <textarea className="note-input" rows={3} placeholder={tr("What did you see?")} value={text} onChange={(e) => setText(e.target.value)} />
         <Attachments items={items} setItems={setItems} taskCode="NOTE" />
-        <button type="button" className="btn block" disabled={!text.trim() && !items.length} onClick={save}>Save note</button>
+        <button type="button" className="btn block" disabled={!text.trim() && !items.length} onClick={save}>{tr("Save note")}</button>
       </div>
 
       {queued.map((e) => (
         <div className="card" key={e.event_uuid}>
           <p>{e.payload.note || "(photo or voice note)"}</p>
-          <div className="meta"><span>{when(e.device_time)}</span><span className="chip sync-pending">waiting to sync</span></div>
+          <div className="meta"><span>{when(e.device_time)}</span><span className="chip sync-pending">{tr("waiting to sync")}</span></div>
         </div>
       ))}
       {notes.map((n) => (
         <div className="card" key={n.event_uuid}>
           {n.note && <p>{n.note}</p>}
-          {n.media.map((m) => (m.status !== "stored" ? <div key={m.media_uuid} className="ev-missing">Still uploading</div>
+          {n.media.map((m) => (m.status !== "stored" ? <div key={m.media_uuid} className="ev-missing">{tr("Still uploading")}</div>
             : m.kind === "photo" ? <EvidencePhoto key={m.media_uuid} mediaUuid={m.media_uuid} />
               : <EvidencePlayer key={m.media_uuid} mediaUuid={m.media_uuid} kind={m.kind} />))}
-          <div className="meta"><span>{n.by || "Someone"}</span><span>{when(n.device_time || n.server_time)}</span></div>
+          <div className="meta"><span>{n.by || tr("Someone")}</span><span>{when(n.device_time || n.server_time)}</span></div>
         </div>
       ))}
-      {!notes.length && !queued.length && <div className="empty">No notes yet.</div>}
+      {!notes.length && !queued.length && <div className="empty">{tr("No notes yet.")}</div>}
     </div>
   );
 }

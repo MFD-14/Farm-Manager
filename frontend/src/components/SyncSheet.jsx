@@ -4,17 +4,18 @@ import React, { useEffect, useState, useCallback } from "react";
 import { pendingEvents, pendingMedia, pendingDecisions, updateMedia, removeMedia, metaGet, metaSet } from "../lib/db.js";
 import { syncNow, onSyncState } from "../lib/sync.js";
 import SheetClose from "./SheetClose.jsx";
+import { tr, fmtDate } from "../lib/i18n.js";
 
 const size = (n) => (n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 const KIND = { photo: "📷 Photo", video: "🎥 Video", audio: "🎙️ Voice note" };
 
 function ago(iso) {
-  if (!iso) return "never";
+  if (!iso) return tr("never");
   const s = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
-  if (s < 60) return "just now";
-  if (s < 3600) return `${Math.round(s / 60)} min ago`;
-  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
-  return new Date(iso).toLocaleDateString();
+  if (s < 60) return tr("just now");
+  if (s < 3600) return tr("{n} min ago", { n: Math.round(s / 60) });
+  if (s < 86400) return tr("{n} h ago", { n: Math.round(s / 3600) });
+  return fmtDate(iso);
 }
 
 export default function SyncSheet({ online, onClose }) {
@@ -71,15 +72,15 @@ export default function SyncSheet({ online, onClose }) {
     <div className="sheet" onClick={onClose}>
       <div className="panel" onClick={(e) => e.stopPropagation()}>
         <SheetClose onClose={onClose} />
-        <h2>Sync & uploads</h2>
-        <div className="code">{online ? "Online" : "No signal: everything is saved on this phone"} · last full sync {ago(lastOk)}</div>
+        <h2>{tr("Sync & uploads")}</h2>
+        <div className="code">{tr(online ? "Online" : "No signal: everything is saved on this phone")} · {tr("last full sync")} {ago(lastOk)}</div>
 
-        {nothing && <div className="empty">Everything on this phone has reached the server.</div>}
+        {nothing && <div className="empty">{tr("Everything on this phone has reached the server.")}</div>}
 
         {(events > 0 || decisions.length > 0) && (
           <div className="card sync-row">
-            <span>📝 {events} record{events === 1 ? "" : "s"}{decisions.length ? `, ${decisions.length} decision${decisions.length === 1 ? "" : "s"}` : ""}</span>
-            <small>Small; they go first, even on a weak signal.</small>
+            <span>📝 {tr("{n} records", { n: events })}{decisions.length ? `, ${tr("{n} decisions", { n: decisions.length })}` : ""}</span>
+            <small>{tr("Small; they go first, even on a weak signal.")}</small>
           </div>
         )}
 
@@ -95,22 +96,22 @@ export default function SyncSheet({ online, onClose }) {
                 <b>{KIND[m.kind] || m.kind}</b>
                 <span>{size(m.blob?.size || 0)}</span>
               </div>
-              <div className="upload-task">{m.title || "Task evidence"}{m.source === "gallery" ? " · from gallery" : ""}</div>
+              <div className="upload-task">{m.title || tr("Task evidence")}{m.source === "gallery" ? ` · ${tr("from gallery")}` : ""}</div>
               <div className="upload-bar"><div style={{ width: `${pct}%` }} /></div>
               <div className="upload-meta">
-                <span>{held ? "Waiting for Wi-Fi" : pct > 0 ? `${pct}% sent` : "Waiting"}{m.attempts ? ` · tried ${m.attempts}×` : ""}</span>
+                <span>{held ? tr("Waiting for Wi-Fi") : pct > 0 ? tr("{n}% sent", { n: pct }) : tr("Waiting")}{m.attempts ? ` · ${tr("tried {n}×", { n: m.attempts })}` : ""}</span>
                 {m.last_error && <span className="act-err">{m.last_error}</span>}
               </div>
               {confirmDrop === m.media_uuid ? (
                 <div className="person-actions">
-                  <button type="button" className="btn danger" onClick={() => drop(m)}>Delete from phone</button>
-                  <button type="button" className="btn ghost" onClick={() => setConfirmDrop(null)}>Keep</button>
+                  <button type="button" className="btn danger" onClick={() => drop(m)}>{tr("Delete from phone")}</button>
+                  <button type="button" className="btn ghost" onClick={() => setConfirmDrop(null)}>{tr("Keep")}</button>
                 </div>
               ) : (
                 <div className="person-actions">
-                  <button type="button" className="btn ghost" disabled={busy || !online} onClick={() => retry(m)}>Retry now</button>
+                  <button type="button" className="btn ghost" disabled={busy || !online} onClick={() => retry(m)}>{tr("Retry now")}</button>
                   {m.attempts >= 5 && (
-                    <button type="button" className="btn ghost" onClick={() => setConfirmDrop(m.media_uuid)}>Give up on this file</button>
+                    <button type="button" className="btn ghost" onClick={() => setConfirmDrop(m.media_uuid)}>{tr("Give up on this file")}</button>
                   )}
                 </div>
               )}
@@ -120,7 +121,7 @@ export default function SyncSheet({ online, onClose }) {
 
         {conflicts.length > 0 && (
           <>
-            <div className="section-title">Decisions that didn't apply</div>
+            <div className="section-title">{tr("Decisions that didn't apply")}</div>
             {conflicts.slice(0, 5).map((c) => (
               <div className="act-row" key={c.event_uuid}>
                 <span className="act-when">{new Date(c.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
@@ -131,14 +132,14 @@ export default function SyncSheet({ online, onClose }) {
         )}
 
         <label className="toggle-row">
-          <span><b>Videos only on Wi-Fi</b><small>Keeps mobile data for records and photos</small></span>
+          <span><b>{tr("Videos only on Wi-Fi")}</b><small>{tr("Keeps mobile data for records and photos")}</small></span>
           <input type="checkbox" checked={wifiOnly} onChange={(e) => toggleWifi(e.target.checked)} />
         </label>
 
         <button type="button" className="btn primary block" disabled={busy || !online || nothing} onClick={sync}>
-          {busy ? "Syncing…" : "Sync now"}
+          {busy ? tr("Syncing…") : tr("Sync now")}
         </button>
-        <button type="button" className="btn ghost block" onClick={onClose}>Close</button>
+        <button type="button" className="btn ghost block" onClick={onClose}>{tr("Close")}</button>
       </div>
     </div>
   );

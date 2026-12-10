@@ -6,6 +6,7 @@ import { metaGet } from "../lib/db.js";
 import { RECORD_TYPES, saveRecord, today } from "../lib/records.js";
 import Attachments from "./Attachments.jsx";
 import SheetClose from "./SheetClose.jsx";
+import { tr } from "../lib/i18n.js";
 
 export default function RecordForm({ type, onClose }) {
   const def = RECORD_TYPES[type];
@@ -25,11 +26,11 @@ export default function RecordForm({ type, onClose }) {
     const e = {};
     for (const f of def.fields) {
       const x = v[f.k];
-      if (f.required && (x === "" || x === null || x === undefined)) e[f.k] = "Required";
-      else if (f.type === "number" && x !== "" && (Number.isNaN(Number(x)) || Number(x) < 0)) e[f.k] = "Enter a number, 0 or more";
-      else if (f.notFuture && x > today()) e[f.k] = "Can't be in the future";
+      if (f.required && (x === "" || x === null || x === undefined)) e[f.k] = tr("Required");
+      else if (f.type === "number" && x !== "" && (Number.isNaN(Number(x)) || Number(x) < 0)) e[f.k] = tr("Enter a number, 0 or more");
+      else if (f.notFuture && x > today()) e[f.k] = tr("Can't be in the future");
     }
-    if (v.harvest_from && v.date && v.harvest_from < v.date) e.harvest_from = "Must be after planting";
+    if (v.harvest_from && v.date && v.harvest_from < v.date) e.harvest_from = tr("Must be after planting");
     setErrors(e);
     return !Object.keys(e).length;
   }
@@ -50,7 +51,7 @@ export default function RecordForm({ type, onClose }) {
   const bedCrops = (beds.find((b) => b.id === v.location_id)?.crop || "").split("+").map((c) => c.trim()).filter(Boolean);
   const yesterday = (() => { const d = new Date(`${today()}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); })();
   const picks = (f) => {
-    const opts = f.k === "crop" ? bedCrops.map((c) => [c, c]) : f.type === "date" && f.notFuture ? [["Today", today()], ["Yesterday", yesterday]] : [];
+    const opts = f.k === "crop" ? bedCrops.map((c) => [c, c]) : f.type === "date" && f.notFuture ? [[tr("Today"), today()], [tr("Yesterday"), yesterday]] : [];
     if (!opts.length) return null;
     return (
       <div className="quick-picks">
@@ -63,39 +64,39 @@ export default function RecordForm({ type, onClose }) {
   const input = (f) => {
     const common = { className: `note-input ${errors[f.k] ? "invalid" : ""}`, value: v[f.k], onChange: (e) => setV({ ...v, [f.k]: e.target.value }) };
     if (f.type === "textarea") return <textarea rows={2} {...common} />;
-    if (f.type === "choice") return <select {...common}>{!f.required && <option value="">—</option>}{f.options.map((o) => <option key={o}>{o}</option>)}</select>;
+    if (f.type === "choice") return <select {...common}>{!f.required && <option value="">—</option>}{f.options.map((o) => <option key={o} value={o}>{tr(o)}</option>)}</select>;
     if (f.type === "bed" || f.type === "group") {
       const list = f.type === "bed" ? beds : groups;
-      return <select {...common}><option value="">Choose…</option>{list.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select>;
+      return <select {...common}><option value="">{tr("Choose…")}</option>{list.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select>;
     }
     if (f.type === "number") {
       return (
         <div className="unit-row">
-          <input type="number" inputMode="decimal" min="0" step="any" placeholder={f.placeholder} {...common} />
+          <input type="number" inputMode="decimal" min="0" step="any" placeholder={f.placeholder && tr(f.placeholder)} {...common} />
           {f.units && <select className="note-input" value={units[f.unitKey || "unit"]} onChange={(e) => setUnits({ ...units, [f.unitKey || "unit"]: e.target.value })}>
-            {f.units.map((u) => <option key={u}>{u}</option>)}</select>}
+            {f.units.map((u) => <option key={u} value={u}>{tr(u)}</option>)}</select>}
         </div>
       );
     }
-    return <input type={f.type === "date" ? "date" : "text"} max={f.notFuture ? today() : undefined} placeholder={f.placeholder} {...common} />;
+    return <input type={f.type === "date" ? "date" : "text"} max={f.notFuture ? today() : undefined} placeholder={f.placeholder && tr(f.placeholder)} {...common} />;
   };
 
   return (
     <div className="sheet" onClick={() => onClose(false)}>
       <div className="panel" onClick={(e) => e.stopPropagation()}>
         <SheetClose onClose={() => onClose(false)} />
-        <h2>{def.label}</h2>
+        <h2>{tr(def.label)}</h2>
         {def.fields.map((f) => (
           <label className="form-field" key={f.k}>
-            <span>{f.label}</span>
+            <span>{tr(f.label)}</span>
             {input(f)}
             {picks(f)}
             {errors[f.k] && <small className="form-msg bad">{errors[f.k]}</small>}
           </label>
         ))}
-        {def.media && <label className="form-field"><span>Photo (optional)</span><Attachments items={media} setItems={setMedia} taskCode={type.toUpperCase()} /></label>}
-        {!def.media && <p className="evidence-note">Saved on this phone now; syncs when there's signal.</p>}
-        <button type="button" className="btn primary block" onClick={save}>Save</button>
+        {def.media && <label className="form-field"><span>{tr("Photo (optional)")}</span><Attachments items={media} setItems={setMedia} taskCode={type.toUpperCase()} /></label>}
+        {!def.media && <p className="evidence-note">{tr("Saved on this phone now; syncs when there's signal.")}</p>}
+        <button type="button" className="btn primary block" onClick={save}>{tr("Save")}</button>
       </div>
     </div>
   );
