@@ -9,4 +9,7 @@ import { registerSW } from "virtual:pwa-register";
 if (!window.Capacitor?.isNativePlatform?.()) {
   registerSW({ immediate: true });
 }
+// Ask the browser to keep this app's storage (queued records and photos)
+// even when the phone runs low on space.
+navigator.storage?.persist?.().catch(() => {});
 createRoot(document.getElementById("root")).render(<App />);

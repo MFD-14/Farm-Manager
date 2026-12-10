@@ -38,7 +38,7 @@ export function createApp() {
     // https://localhost) and call this API cross-origin.
     crossOriginResourcePolicy: { policy: "cross-origin" },
   }));
-  app.use(cors());
+  app.use(cors({ exposedHeaders: ["X-Token"] }));
   // Keep the raw body: Meta signs WhatsApp webhooks over the exact bytes.
   app.use(express.json({ limit: "2mb", verify: (req, res, buf) => { req.rawBody = buf; } }));
   if (process.env.NODE_ENV !== "test") app.use(morgan("tiny"));

@@ -32,9 +32,10 @@ button { font-family:var(--fb); cursor:pointer; }
   color:#fff; padding:13px 16px calc(13px + 2px);
   display:flex; align-items:center; justify-content:space-between;
   border-bottom:2px solid rgba(224,190,95,.25); }
-.topbar .brandwrap { display:flex; align-items:center; gap:10px; }
+.topbar .brandwrap { display:flex; align-items:center; gap:10px; min-width:0; }
 .topbar .brand { font-family:var(--fd); font-weight:700; font-size:19px; color:var(--gold4);
-  letter-spacing:.2px; }
+  letter-spacing:.2px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } /* gives way on small phones */
+.topbar > div:last-child { flex:none; }
 .badge { display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:16px;
   font-size:11px; font-weight:700; letter-spacing:.3px; }
 .badge::before { content:""; width:7px; height:7px; border-radius:50%; background:currentColor; }

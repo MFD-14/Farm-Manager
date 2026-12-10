@@ -240,7 +240,6 @@ export default function App() {
           <div className="brand">Woodlands</div>
         </div>
         <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-          {!online && <span className="badge offline">{tr("offline")}</span>}
           <button type="button" className="about-btn" aria-label={lang === "en" ? "ChiShona" : "English"} onClick={toggleLang}>
             <Icon d="M12 21a9 9 0 100-18 9 9 0 000 18zM3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18" size={18} />
           </button>
@@ -250,8 +249,10 @@ export default function App() {
             <Icon d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0" size={18} />
           </button>
           <button type="button" className="sync-badge-btn" aria-label="Sync and uploads" onClick={() => setShowSync(true)}>
-            <span className={`badge ${pending ? "sync-pending" : "sync-ok"}`}>
-              {syncing ? tr("syncing…") : pending ? tr("{n} unsynced", { n: pending }) : tr("synced")}
+            {/* One badge, short enough for a small phone: offline and/or how many are waiting. */}
+            <span className={`badge ${!online ? "offline" : pending ? "sync-pending" : "sync-ok"}`}>
+              {!online ? (pending ? `${tr("offline")} · ${pending}` : tr("offline"))
+                : syncing ? tr("syncing…") : pending ? tr("{n} unsynced", { n: pending }) : tr("synced")}
             </span>
           </button>
         </div>

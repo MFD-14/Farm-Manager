@@ -71,6 +71,8 @@ export async function api(path, { method = "GET", body, raw, headers = {} } = {}
     if (token && !path.startsWith("/api/auth/login")) unauthorizedListeners.forEach((fn) => fn());
     throw err;
   }
+  const renewed = resp.headers.get("X-Token");
+  if (renewed && token) await setToken(renewed);
   if (!resp.ok && resp.status !== 308) {
     const text = await resp.text();
     const err = new Error(text || resp.statusText);

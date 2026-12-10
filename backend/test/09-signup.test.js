@@ -110,3 +110,19 @@ test("an account left waiting is let in at sign-in once auto-approve is on", asy
   await q(`UPDATE users SET pending_approval = true, active = false WHERE email = 'n@example.com'`);
   assert.equal((await login("n@example.com", "new-pass-1")).status, 200);
 });
+
+test("a sign-in older than a day is renewed on use, so active phones are never signed out", async () => {
+  const jwt = (await import("jsonwebtoken")).default;
+  const { config } = await import("../src/config.js");
+  const me = (await q(`SELECT id, role, token_version FROM users WHERE email = 'caretaker@woodlands.farm'`)).rows[0];
+  const twoDaysAgo = Math.floor(Date.now() / 1000) - 2 * 86_400;
+  const old = jwt.sign({ sub: me.id, role: me.role, tv: me.token_version, iat: twoDaysAgo }, config.jwtSecret, { expiresIn: "30d" });
+  const r = await fetch(base + "/api/auth/me", { headers: { Authorization: `Bearer ${old}` } });
+  assert.equal(r.status, 200);
+  const renewed = r.headers.get("X-Token");
+  assert.ok(renewed, "renewed token sent");
+  assert.ok(jwt.decode(renewed).exp > jwt.decode(old).exp, "renewed token lasts longer");
+  const fresh = await login("caretaker@woodlands.farm", "woodlands");
+  const r2 = await fetch(base + "/api/auth/me", { headers: { Authorization: `Bearer ${fresh.json.token}` } });
+  assert.equal(r2.headers.get("X-Token"), null, "a new token is not renewed");
+});

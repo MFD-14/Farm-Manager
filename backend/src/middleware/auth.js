@@ -31,6 +31,11 @@ export function auth(required = true) {
     if (!row || !row.active) return res.status(401).json({ error: "account disabled" });
     if ((claims.tv ?? 0) !== row.token_version) return res.status(401).json({ error: "session ended" });
     req.user = { id: claims.sub, role: row.role, deviceId: claims.device_id || null };
+    // Sliding sign-in: a token older than a day is renewed on any request, so
+    // a phone that syncs now and then is never signed out mid-season.
+    if (Date.now() / 1000 - claims.iat > 86_400) {
+      res.set("X-Token", sign({ id: claims.sub, role: row.role, token_version: row.token_version }, claims.device_id || null));
+    }
     if (claims.device_id) {
       const d = await q(`SELECT revoked FROM devices WHERE id = $1`, [claims.device_id]);
       if (d.rows[0]?.revoked) return res.status(401).json({ error: "device revoked" });
