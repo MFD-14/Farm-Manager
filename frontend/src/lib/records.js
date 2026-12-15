@@ -22,6 +22,9 @@ const notes = { k: "notes", label: "Notes (optional)", type: "textarea" };
 export const RECORD_TYPES = {
   sale: { label: "Record a sale", media: true, icon: "M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6",
     fields: [{ k: "product", label: "Product", type: "choice", required: true, options: ["Kale", "Rape", "Tomato", "Onion", "Eggs", "Maize", "Sorghum", "Other"] },
+      // Shown when Product is Other; the typed name is saved as the product.
+      { k: "product_name", label: "Crop or product name", type: "text", required: true, placeholder: "e.g. Butternut",
+        when: ["product", "Other"], fills: "product" },
       { k: "quantity", label: "Quantity", type: "number", required: true, units: ["bundles", "kg", "crates", "trays", "bags"] },
       { k: "price_usd", label: "Total received ($)", type: "number", required: true },
       { k: "buyer", label: "Buyer", type: "text", required: true, initial: "Walk-in" },

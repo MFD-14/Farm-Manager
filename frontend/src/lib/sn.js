@@ -116,7 +116,7 @@ export const SN = {
   // ── Forms (records) ──────────────────────────────────────────────────────
   "Record a sale": "Nyora kutengesa", "Plant crop": "Dyara chirimwa", "Log harvest": "Nyora goho", "Log activity": "Nyora basa",
   "Log feed": "Nyora chikafu", "Health record": "Chinyorwa cheutano", "Breeding record": "Chinyorwa chekubereka", "Add field": "Wedzera munda",
-  Product: "Chigadzirwa", Quantity: "Huwandu", "Total received ($)": "Mari yese yatambirwa ($)", Buyer: "Mutengi", "Paid by": "Abhadhara ne",
+  Product: "Chigadzirwa", "Crop or product name": "Zita rechirimwa kana chigadzirwa", "e.g. Butternut": "semuenzaniso Butternut", Quantity: "Huwandu", "Total received ($)": "Mari yese yatambirwa ($)", Buyer: "Mutengi", "Paid by": "Abhadhara ne",
   Date: "Zuva", "Notes (optional)": "Zvinyorwa (kana uchida)", "Photo (optional)": "Mufananidzo (kana uchida)",
   "Bed or field": "Bhedha kana munda", "Bed or field (optional)": "Bhedha kana munda (kana uchida)", Animals: "Mhuka",
   "Crop and variety": "Chirimwa nerudzi", "e.g. Kale (Covo)": "semuenzaniso Kale (Covo)", "Plants or seedlings": "Zvirimwa kana mbesa",

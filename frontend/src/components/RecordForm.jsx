@@ -22,9 +22,12 @@ export default function RecordForm({ type, onClose }) {
   const groups = [...(ref.herds || []).map((h) => ({ id: h.id, name: `${h.name} (${h.head_count})` })),
     ...ref.batches.filter((b) => b.stage !== "closed").map((b) => ({ id: b.id, name: `${b.name} (${b.current_count})` }))];
 
+  // Fields with `when` show only while another field has that value.
+  const fields = def.fields.filter((f) => !f.when || v[f.when[0]] === f.when[1]);
+
   function validate() {
     const e = {};
-    for (const f of def.fields) {
+    for (const f of fields) {
       const x = v[f.k];
       if (f.required && (x === "" || x === null || x === undefined)) e[f.k] = tr("Required");
       else if (f.type === "number" && x !== "" && (Number.isNaN(Number(x)) || Number(x) < 0)) e[f.k] = tr("Enter a number, 0 or more");
@@ -38,7 +41,8 @@ export default function RecordForm({ type, onClose }) {
   async function save() {
     if (!validate()) return;
     const out = { type };
-    for (const f of def.fields) if (v[f.k] !== "") out[f.k] = f.type === "number" ? Number(v[f.k]) : v[f.k];
+    for (const f of fields) if (v[f.k] !== "") out[f.k] = f.type === "number" ? Number(v[f.k]) : v[f.k];
+    for (const f of fields) if (f.fills && out[f.k]) { out[f.fills] = out[f.k].trim(); delete out[f.k]; }
     Object.assign(out, units);
     const named = (list, id) => list.find((x) => x.id === id)?.name;
     if (out.location_id) out.location = named(beds, out.location_id);
@@ -86,7 +90,7 @@ export default function RecordForm({ type, onClose }) {
       <div className="panel" onClick={(e) => e.stopPropagation()}>
         <SheetClose onClose={() => onClose(false)} />
         <h2>{tr(def.label)}</h2>
-        {def.fields.map((f) => (
+        {fields.map((f) => (
           <label className="form-field" key={f.k}>
             <span>{tr(f.label)}</span>
             {input(f)}
