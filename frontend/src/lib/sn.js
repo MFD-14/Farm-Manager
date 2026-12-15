@@ -8,6 +8,7 @@ export const SN = {
   Account: "Akaundi", Sync: "Kutumira", Help: "Rubatsiro",
   Owner: "Muridzi", "Task manager": "Maneja wemabasa", Caretaker: "Muchengeti",
   offline: "hapana network", synced: "zvatumirwa", "syncing…": "kutumira…", "{n} unsynced": "{n} hazvisati zvatumirwa",
+  "A new version of Woodlands is ready.": "Woodlands itsva yasvika.", Update: "Isa itsva", Later: "Gare gare",
   Close: "Vhara", Back: "Dzokera", Save: "Chengetedza", "Saving…": "Kuchengetedza…", Retry: "Edzazve", "Retry now": "Edzazve izvozvi",
   Remove: "Bvisa", Keep: "Chengeta", Start: "Tanga", Finish: "Pedza", Done: "Zvapera", Add: "Wedzera",
   "Loading…": "Kuvhura…", optional: "kana uchida", Someone: "Mumwe munhu", Today: "Nhasi", Yesterday: "Nezuro",

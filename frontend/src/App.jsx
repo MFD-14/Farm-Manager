@@ -3,6 +3,7 @@ import { loadToken, setToken, clearToken, apiJson, onUnauthorized } from "./lib/
 import { metaGet, metaSet, outboxCounts, getPlanInstances } from "./lib/db.js";
 import { startSyncLoop, onSyncState, pullBundle } from "./lib/sync.js";
 import DayView from "./views/DayView.jsx";
+import UpdateBanner from "./components/UpdateBanner.jsx";
 import OwnerView from "./views/OwnerView.jsx";
 import RainView from "./views/RainView.jsx";
 import WaterView from "./views/WaterView.jsx";
@@ -257,6 +258,7 @@ export default function App() {
           </button>
         </div>
       </header>
+      <UpdateBanner />
       {showMenu && (
         <div className="drawer-scrim" onClick={() => setShowMenu(false)}>
           <nav className="drawer" onClick={(e) => e.stopPropagation()}>

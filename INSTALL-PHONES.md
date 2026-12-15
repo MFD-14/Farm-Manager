@@ -55,8 +55,11 @@ Open it and sign in: the farm's server address is built into the app
 (`VITE_SERVER_URL` in `frontend/.env.production`), so nobody is asked for it.
 If the server ever moves, change that line and the next build picks it up.
 
-A new APK is built automatically every time the app changes. Installing it goes
-over the previous version and keeps any unsynced records.
+A new APK is built automatically every time the app changes. When the phone has
+signal, the app checks for it and shows *"A new version of Woodlands is ready"*:
+tap **Update**, then **Install** when Android asks. It installs over the previous
+version and keeps any unsynced records. (Phones on an APK from before this
+banner existed need one last update from the link above.)
 
 **Or as a web app:** open the server address in Chrome, then menu ⋮ → *Install
 app* (or *Add to Home screen*).
