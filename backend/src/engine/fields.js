@@ -5,17 +5,22 @@
 
 const R = 6378137; // WGS84 equatorial radius, metres
 
-// Area of a closed ring of [lng, lat] points in hectares (spherical excess
-// approximation, as used by turf.js; good to well under 1% at field scale).
+// Area of a closed ring of [lng, lat] points in hectares.
 export function ringAreaHa(ring) {
   const rad = (d) => (d * Math.PI) / 180;
+  // Flat-ground area with the WGS84 curvature at the ring's latitude: within
+  // 0.01% of a survey's figure for anything farm-sized.
+  const lat = rad(ring.reduce((s, p) => s + p[1], 0) / ring.length);
+  const w = 1 - 0.00669438 * Math.sin(lat) ** 2; // 1 - e² sin²φ
+  const ky = (R * (1 - 0.00669438)) / w ** 1.5; // metres per radian north
+  const kx = (R / Math.sqrt(w)) * Math.cos(lat); // metres per radian east
   let a = 0;
   for (let i = 0; i < ring.length; i++) {
     const [x1, y1] = ring[i];
     const [x2, y2] = ring[(i + 1) % ring.length];
-    a += rad(x2 - x1) * (2 + Math.sin(rad(y1)) + Math.sin(rad(y2)));
+    a += rad(x1) * rad(y2) - rad(x2) * rad(y1);
   }
-  return Math.abs((a * R * R) / 2) / 10_000;
+  return Math.abs((a * kx * ky) / 2) / 10_000;
 }
 
 const validRing = (pts) => Array.isArray(pts) && pts.length >= 3

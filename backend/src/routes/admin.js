@@ -190,11 +190,14 @@ ownerRouter.get("/farm", auth(), async (req, res) => {
   const cropped = blocks.filter((b) => ["active", "planted"].includes(b.status))
     .reduce((a, b) => a + b.hectares, 0);
 
+  // The farm's size is the imported boundary's area (the survey plan), once there is one.
+  const boundaryHa = (await q(`SELECT geom_meta FROM locations WHERE code = 'FARM-BOUNDARY'`)).rows[0]?.geom_meta?.area_ha;
+
   res.json({
     farm: {
       name: "Woodlands Farm", subdivision: "Subdivision 3",
       location: "Kwekwe, Midlands Province, Zimbabwe",
-      total_ha: 119.2, mapped_ha: Math.round(mapped * 10) / 10,
+      total_ha: boundaryHa ? Math.round(boundaryHa * 10) / 10 : 119.2, mapped_ha: Math.round(mapped * 10) / 10,
       cropped_ha: Math.round(cropped * 10) / 10,
       coordinates: await tx((c) => farmPoint(c)),
     },

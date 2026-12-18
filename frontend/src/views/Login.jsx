@@ -66,7 +66,7 @@ export default function Login({ onLogin, notice }) {
         </svg>
       </div>
       <h1>Woodlands Farm Manager</h1>
-      <div className="tagline">119.2 ha · Kwekwe, Midlands Province</div>
+      <div className="tagline">Kwekwe, Midlands Province</div>
       {notice && <p className="form-msg bad">{notice}</p>}
       {signup && (
         <div className="field">
